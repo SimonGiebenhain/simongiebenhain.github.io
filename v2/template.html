@@ -15,6 +15,7 @@
   <canvas id="art" aria-hidden="true"></canvas>
   <div class="veil"></div>
   <div class="grain"></div>
+  <canvas id="art-fg" aria-hidden="true"></canvas>
 
   <header class="topbar">
     <a class="brand" href="#about">Simon Gieben<em>ha</em>in</a>
@@ -42,6 +43,7 @@
         <p>Previously, I received my master's degree at the University of Konstanz under the supervision of Prof. Bastian Goldlücke.</p>
         <p class="note">I will enter the job market soon and am starting to look for research scientist positions or interesting start-ups.</p>
       </div>
+      <canvas class="orn divider" data-orn="divider" style="margin-top:26px"></canvas>
       <div class="links">
         <a href="mailto:simon.giebenhain@tum.de">Email</a>
         <a href="../docs/cv_simon_giebenhain.pdf">CV</a>
@@ -53,17 +55,19 @@
     </section>
 
     <section class="sec" id="research" data-comp="1">
-      <div class="sec-head"><span class="num">ii</span><h2>Research</h2></div>
+      <canvas class="orn divider" data-orn="divider"></canvas>
+      <div class="sec-head"><canvas class="orn emblem" data-orn="dome"></canvas><h2>Research</h2></div>
       {{PUBS}}
     </section>
 
     <section class="sec" id="code" data-comp="2">
-      <div class="sec-head"><span class="num">iii</span><h2>Code &amp; Data</h2></div>
+      <canvas class="orn divider" data-orn="divider"></canvas>
+      <div class="sec-head"><canvas class="orn emblem" data-orn="cube"></canvas><h2>Code &amp; Data</h2></div>
       <p>Most projects come with open code; together the repositories have <b>{{TOTAL_STARS}}</b> GitHub stars.</p>
       <div class="repos">{{REPOS}}</div>
       <p class="small">Star counts are refreshed live from GitHub when available.</p>
 
-      <h3>Datasets</h3>
+      <h3>Datasets</h3><canvas class="orn rule" data-orn="rule"></canvas>
       <div class="data">
         <div class="dataset">
           <h4>NPHM dataset</h4>
@@ -88,21 +92,22 @@
     </section>
 
     <section class="sec" id="misc" data-comp="3">
-      <div class="sec-head"><span class="num">iv</span><h2>Miscellanea</h2></div>
+      <canvas class="orn divider" data-orn="divider"></canvas>
+      <div class="sec-head"><canvas class="orn emblem" data-orn="moon"></canvas><h2>Miscellanea</h2></div>
 
-      <h3>Teaching</h3>
+      <h3>Teaching</h3><canvas class="orn rule" data-orn="rule"></canvas>
       <ul class="list">
         <li><span class="when">[term]</span><span class="ph">[course / role — to be filled]</span></li>
         <li><span class="when">[term]</span><span class="ph">[course / role — to be filled]</span></li>
       </ul>
 
-      <h3>Talks</h3>
+      <h3>Talks</h3><canvas class="orn rule" data-orn="rule"></canvas>
       <ul class="list">
         <li><span class="when">[date]</span><span class="ph">[title — venue / host, to be filled]</span></li>
         <li><span class="when">[date]</span><span class="ph">[title — venue / host, to be filled]</span></li>
       </ul>
 
-      <h3>Academic service</h3>
+      <h3>Academic service</h3><canvas class="orn rule" data-orn="rule"></canvas>
       <p>Reviewer for</p>
       <div class="chips">
         <span class="chip star">CVPR <small>· Outstanding Reviewer [year]</small></span>
@@ -110,7 +115,7 @@
         <span class="chip">SIGGRAPH</span><span class="chip">SIGGRAPH Asia</span><span class="chip">Eurographics</span>
       </div>
 
-      <h3>Hobbies</h3>
+      <h3>Hobbies</h3><canvas class="orn rule" data-orn="rule"></canvas>
       <p class="ph">[A few lines about what you do away from the GPU — to be filled.]</p>
     </section>
   </main>
@@ -134,12 +139,24 @@
       if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
     }), { rootMargin: '200px' });
     document.querySelectorAll('video[data-src]').forEach(v => io.observe(v));
-    // live star counts (progressive enhancement)
-    document.querySelectorAll('[data-repo]').forEach(el => {
-      fetch('https://api.github.com/repos/' + el.dataset.repo).then(r => r.ok ? r.json() : null)
-        .then(j => { if (j && j.stargazers_count != null) el.textContent = '★ ' + j.stargazers_count.toLocaleString('en'); })
-        .catch(() => {});
-    });
+    // live star counts: one search request, cached for a day (falls back to the numbers in the page)
+    (async () => {
+      const els = [...document.querySelectorAll('[data-repo]')];
+      let cache = null;
+      try { cache = JSON.parse(localStorage.getItem('stars') || 'null'); } catch (e) {}
+      if (!cache || Date.now() - cache.t > 864e5) {
+        try {
+          const q = els.map(e => 'repo:' + e.dataset.repo).join('+');
+          const r = await fetch('https://api.github.com/search/repositories?per_page=50&q=' + q);
+          if (r.ok) {
+            const j = await r.json(); cache = { t: Date.now(), s: {} };
+            j.items.forEach(it => cache.s[it.full_name.toLowerCase()] = it.stargazers_count);
+            try { localStorage.setItem('stars', JSON.stringify(cache)); } catch (e) {}
+          }
+        } catch (e) {}
+      }
+      if (cache) els.forEach(e => { const n = cache.s[e.dataset.repo.toLowerCase()]; if (n != null) e.textContent = '★ ' + n.toLocaleString('en'); });
+    })();
   </script>
 </body>
 </html>

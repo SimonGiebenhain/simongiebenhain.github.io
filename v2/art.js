@@ -179,6 +179,29 @@
     return dots;
   }
 
+  function banner(c, str, d) {
+    return { d, layers: [L(ribbon(c, 40, 34, 0.12), 58, { ang: 90, a: [0.2, 0.75] }, {
+      lines: [lines([offsetLine(c, -16), offsetLine(c, 16)], 0.7, 'rgba(255,255,255,0.3)')],
+      text: { line: c, str, size: 21, color: 'rgba(246,243,236,0.95)', spacing: 1.2 } })] };
+  }
+  function textOnPath(g, tx) {
+    const pts = tx.line, cum = [0];
+    for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const total = cum[cum.length - 1];
+    g.font = `italic ${tx.size}px "Instrument Serif", Georgia, serif`;
+    g.fillStyle = tx.color; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const chars = [...tx.str], widths = chars.map(ch => g.measureText(ch).width + (tx.spacing || 0));
+    let at = total / 2 - widths.reduce((a, b) => a + b, 0) / 2, j = 0;
+    chars.forEach((ch, i) => {
+      const m = at + widths[i] / 2;
+      while (j < cum.length - 2 && cum[j + 1] < m) j++;
+      const a = pts[j], b = pts[j + 1], f = (m - cum[j]) / ((cum[j + 1] - cum[j]) || 1);
+      g.save(); g.translate(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + tx.size * 0.06);
+      g.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); g.fillText(ch, 0, 0); g.restore();
+      at += widths[i];
+    });
+  }
+
   // ---------- compositions ----------
   function compAbout() {
     const P = [];
@@ -196,8 +219,7 @@
     P.push({ d: 0.6, layers: [L(head, 233, { ang: 15, a: [0.0, 0.58] }, { lines: [lines(iso, 0.9, 'rgba(255,255,255,0.7)')] })] });
     P.push({ d: 0.85, layers: eye(372, 380, 40, -3) });
     P.push({ d: 0.7, layers: [L(ellipse(490, 210, 72, 18), 196, { ang: 90, a: [0.1, 0.7] }), L(ellipse(494, 177, 48, 16), 140, { ang: 80, a: [0.15, 0.8] }), L(circle(492, 141, 22), 236, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] })] });
-    const rb = bez([600, 790, 680, 860, 760, 760, 850, 820, 900, 855, 930, 830, 960, 880]);
-    P.push({ d: 0.5, layers: [L(ribbon(rb, 54, 10, 0.2), 96, { ang: 100, a: [0.25, 0.8] }, { lines: [lines([offsetLine(rb, 0)], 0.7, 'rgba(255,255,255,0.35)')] })] });
+    P.push(banner(bez([430, 860, 560, 790, 640, 900, 760, 840, 840, 800, 900, 850, 990, 800]), 'virtual avatars · generative models · dynamic 3D', 0.5));
     const camArc = arc(480, 480, 410, 410, Math.PI * 1.08, Math.PI * 1.62, 120), cams = [];
     for (let i = 0; i <= 11; i++) { const t = Math.PI * 1.08 + (Math.PI * 0.54) * (i / 11); cams.push(circle(480 + 410 * Math.cos(t), 480 + 410 * Math.sin(t), 9)); }
     P.push({ d: 0.2, layers: [L(cams, 70, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.8] }, { lines: [lines([camArc], 1.1, 'rgba(30,28,26,0.4)', true)] })] });
@@ -221,11 +243,10 @@
     P.push({ d: 0.6, layers: [L(circle(500, 545, 104), 238, { rad: [0.72, 0.28], r: 1.0, a: [0, 0.88] }, { lines: [lines([ellipse(500, 560, 160, 34, -0.2)], 1.0, 'rgba(30,28,26,0.45)', true)] })] });
     P.push({ d: 0.85, layers: [L(circle(882, 148, 26), 246, { rad: [0.6, 0.35], r: 1, a: [0, 0.5] }, { lines: [lines([ellipse(882, 148, 44, 44), ellipse(882, 148, 62, 62)], 0.8, 'rgba(30,28,26,0.3)', true)] })] });
     P.push({ d: 0.4, layers: [L(ellipse(500, 652, 385, 44), 74, { ang: 90, a: [0.2, 0.85] }), L(ellipse(500, 646, 350, 30), 210, { ang: 270, a: [0.0, 0.5] })] });
-    const rc = bez([280, 700, 420, 780, 560, 700, 690, 770, 800, 830, 870, 780, 930, 880]);
-    P.push({ d: 0.6, layers: [L(ribbon(rc, 54, 16, 0.3), 206, { ang: 0, a: [0.05, 0.6] }, { lines: [lines([offsetLine(rc, -12), offsetLine(rc, 0), offsetLine(rc, 12)], 0.7, 'rgba(255,255,255,0.55)')] })] });
+    P.push(banner(bez([250, 720, 400, 800, 540, 700, 680, 760, 790, 805, 860, 760, 960, 850]), 'capture · reconstruction · relighting · rendering', 0.6));
     P.push({ d: 0.8, layers: [L(circle(165, 320, 80), 62, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.9] }, { lines: [lines([circle(165, 320, 62), circle(165, 320, 47)], 1, 'rgba(255,255,255,0.35)')] }), L(circle(165, 320, 32), 226, { rad: [0.35, 0.3], r: 1, a: [0, 0.8] }), L(circle(155, 310, 7), 255, null), L(arc(165, 320, 110, 110, -0.6, 0.6, 40), null, null, { lines: [lines([arc(165, 320, 110, 110, -0.55, 0.55, 40), arc(165, 320, 140, 140, -0.5, 0.5, 40), arc(165, 320, 170, 170, -0.45, 0.45, 40)], 1, 'rgba(30,28,26,0.35)', true)] })] });
-    P.push({ d: 0.7, layers: [L(cloud(800, 790, 210), 150, { ang: 90, a: [0.05, 0.6] })] });
-    P.push({ d: 0.75, layers: [L(drop(770, 850, 6, 18), 90, { ang: 90, a: [0.2, 0.7] }), L(drop(840, 880, 8, 22), 120, { ang: 90, a: [0.2, 0.7] })] });
+    P.push({ d: 0.7, layers: [L(cloud(870, 600, 180), 150, { ang: 90, a: [0.05, 0.6] })] });
+    P.push({ d: 0.75, layers: [L(drop(845, 645, 6, 18), 90, { ang: 90, a: [0.2, 0.7] }), L(drop(905, 672, 8, 22), 120, { ang: 90, a: [0.2, 0.7] })] });
     const lf = leaf(190, 800, 350, 600, 70);
     const veins = [[[190, 800], [350, 600]]]; for (let i = 1; i < 6; i++) { const t = i / 6, x = 190 + 160 * t, y = 800 - 200 * t; veins.push([[x, y], [x + 50, y + 18]], [[x, y], [x - 18, y - 50]]); }
     P.push({ d: 0.5, layers: [L(lf, 198, { ang: 45, a: [0.05, 0.65] }, { lines: [lines(veins, 0.8, 'rgba(255,255,255,0.55)')] })] });
@@ -246,6 +267,7 @@
     nodes.forEach((a, i) => nodes.map((b, j) => [Math.hypot(a[0] - b[0], a[1] - b[1]), j]).sort((x, y) => x[0] - y[0]).slice(1, 3).forEach(([, j]) => edges.push([a, nodes[j]])));
     P.push({ d: 0.85, layers: [L(nodes.map(([x, y]) => circle(x, y, 11)), 64, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.85] }, { lines: [lines(edges, 1, 'rgba(30,28,26,0.45)', true)] })] });
     P.push({ d: 0.7, layers: [L(circle(205, 235, 92), 202, { ang: 45, a: [0.05, 0.7] }, { cut: [circle(245, 205, 82)] })] });
+    P.push(banner(bez([170, 820, 300, 900, 430, 950, 540, 930, 650, 910, 770, 880, 880, 800]), 'open code · datasets · benchmarks', 0.65));
     const rc = bez([110, 600, 200, 480, 280, 640, 360, 540, 400, 490, 440, 470, 470, 500]);
     P.push({ d: 0.6, layers: [L(ribbon(rc, 44, 12, 0.2), 104, { ang: 90, a: [0.2, 0.75] }, { lines: [lines([offsetLine(rc, 0)], 0.7, 'rgba(255,255,255,0.4)')] })] });
     const beads = []; for (let i = 0; i < 6; i++) beads.push(ellipse(905, 470 + i * 62, 11, 17));
@@ -264,6 +286,7 @@
     P.push({ d: 0.6, layers: [L(wave(752, 12, 34, 0), 232, { ang: 90, a: [0.02, 0.4] })] });
     P.push({ d: 0.7, layers: [L(wave(792, 13, 34, 1.4), 172, { ang: 90, a: [0.1, 0.6] })] });
     P.push({ d: 0.8, layers: [L(wave(832, 14, 36, 2.6), 108, { ang: 90, a: [0.2, 0.8] })] });
+    P.push(banner(bez([150, 900, 320, 860, 480, 930, 640, 890, 760, 860, 850, 880, 940, 850]), 'teaching · talks · service · life', 0.85));
     const stem = bez([250, 790, 240, 680, 280, 590, 250, 470]);
     P.push({ d: 0.75, layers: [L(ribbon(stem, 7, 4, 0), 70, null), L(leaf(250, 470, 175, 335, 42), 236, { ang: 300, a: [0.02, 0.5] }), L(leaf(250, 470, 330, 335, 42), 170, { ang: 240, a: [0.1, 0.7] }), L(leaf(250, 470, 252, 300, 40), 212, { ang: 270, a: [0.05, 0.6] }, { lines: [lines([[[250, 470], [252, 310]]], 0.8, 'rgba(255,255,255,0.5)')] }), L(leaf(248, 640, 330, 600, 22), 150, { ang: 0, a: [0.1, 0.6] })] });
     const dand = (cx, cy, r0) => { const d = []; for (let ring = 1; ring <= 3; ring++) { const n = 6 * ring + 2; for (let i = 0; i < n; i++) { const t = (i / n) * TAU + ring; d.push(circle(cx + r0 * ring * Math.cos(t), cy + r0 * ring * Math.sin(t), 4.5 - ring, 10)); } } return d; };
@@ -372,6 +395,7 @@
         lg.strokeStyle = ln.c; lg.lineWidth = ln.w / k; lg.lineCap = 'round'; lg.lineJoin = 'round';
         lg.stroke(ln.path); lg.restore();
       }
+      if (l.text) textOnPath(lg, l.text);
       lg.restore();
       if (l.cutPath) { lg.globalCompositeOperation = 'destination-out'; lg.fill(l.cutPath); lg.globalCompositeOperation = 'source-over'; }
       g.globalAlpha = l.op ?? 1; g.drawImage(lay, 0, 0); g.globalAlpha = 1;
@@ -396,8 +420,8 @@
     W = innerWidth; H = innerHeight; DPR = Math.min(2, devicePixelRatio || 1);
     canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
     const wide = W >= 1000;
-    const S = wide ? Math.min(H * 0.95, W * 0.5) : Math.min(W * 1.1, H * 0.85);
-    layout = { cx: wide ? W * 0.7 : W * 0.5, cy: H * 0.52, k: S / 1000, wide };
+    const S = wide ? Math.min(H * 1.0, W * 0.56) : Math.min(W * 1.15, H * 0.85);
+    layout = { cx: wide ? W * 0.68 : W * 0.5, cy: H * 0.53, k: S / 1000, wide };
     document.documentElement.classList.toggle('art-narrow', !wide);
     if (Math.abs(layout.k - bakeK) / (bakeK || 1) > 0.12) {
       bakeK = layout.k * 1.1;
@@ -431,8 +455,10 @@
   const smooth = (a, b, x) => ease(clamp((x - a) / (b - a)));
 
   const t0 = performance.now();
+  // Transitions: the outgoing composition drifts up (and scatters / collapses) while the next one
+  // rises from below and assembles; both stay visible for most of the window.
   function states() {
-    const focus = scrollY + H * 0.5, T = H * 0.55, n = comps.length;
+    const focus = scrollY + H * 0.5, T = H * 0.8, n = comps.length;
     const st = [];
     const loadP = reduceMotion ? 1 : ease(clamp((performance.now() - t0 - 150) / 1700));
     for (let i = 0; i < n; i++) {
@@ -442,17 +468,24 @@
       const c = comps[i];
       let scatter = 0, collapse = 0;
       const ein = 1 - ease(inP), eout = ease(outP);
-      if (c.intro === 'converge') scatter += 1.0 * ein; else if (c.intro === 'bloom') collapse += ein;
-      if (c.outro === 'scatter') scatter += 1.3 * eout; else if (c.outro === 'collapse') collapse += eout;
-      const alpha = smooth(0.3, 0.8, inP) * (1 - smooth(0.2, 0.7, outP));
+      if (c.intro === 'converge') scatter += 0.75 * ein; else if (c.intro === 'bloom') collapse += 0.85 * ein;
+      if (c.outro === 'scatter') scatter += 0.9 * eout; else if (c.outro === 'collapse') collapse += 0.8 * eout;
+      const travel = H * 0.62;
+      const dy = (i === 0 ? 0 : ein * travel) - eout * travel;
+      const alpha = (i === 0 ? smooth(0, 0.6, inP) : smooth(0.0, 0.35, inP)) * (1 - smooth(0.65, 1, outP));
       const span = Math.max(1, sec.bottom - sec.top);
       const drift = clamp((focus - sec.top) / span, -0.5, 1.5) - 0.5;
-      st.push({ scatter, collapse: Math.min(collapse, 1), alpha, drift, active: inP > 0.5 && outP < 0.5 });
+      st.push({ scatter, collapse: Math.min(collapse, 1), alpha, drift, dy, active: inP > 0.5 && outP < 0.5 });
     }
     return st;
   }
 
-  function drawPiece(p, s, time, isSpark) {
+  const fg = document.getElementById('art-fg');
+  const fctx = fg ? fg.getContext('2d') : null;
+  let mx = 0, my = 0, tmx = 0, tmy = 0;
+  addEventListener('pointermove', e => { tmx = (e.clientX / W) * 2 - 1; tmy = (e.clientY / H) * 2 - 1; }, { passive: true });
+
+  function drawPiece(g, p, s, time, isSpark) {
     const { cx, cy, k } = layout;
     let x = p.cx - 500, y = p.cy - 500;
     const sc0 = s.scatter, co = s.collapse;
@@ -461,12 +494,13 @@
     const pull = 1 - 0.82 * co;
     x *= pull; y *= pull;
     let rot = p.spin * sc0 + p.spin * 2.2 * co;
-    let sc = (1 + 0.12 * sc0 * p.d) * (1 - 0.55 * co);
+    const sc = (1 + 0.12 * sc0 * p.d) * (1 - 0.55 * co);
     y -= p.d * s.drift * 70;
     if (!reduceMotion) {
       const tt = time * 0.00035 * p.fr + p.ph;
       x += Math.sin(tt) * 5 * p.d; y += Math.cos(tt * 0.8) * 6 * p.d;
       rot += Math.sin(tt * 0.6) * 0.012 * p.d;
+      x += mx * 22 * p.d; y += my * 14 * p.d;
     }
     let a = s.alpha;
     if (isSpark) {
@@ -476,35 +510,82 @@
     }
     if (a <= 0.004 || !p.sprite) return;
     const [bx0, by0, bx1, by1] = p.b;
-    ctx.globalAlpha = a;
-    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-    ctx.translate(cx + x * k, cy + y * k);
-    ctx.rotate(rot);
-    ctx.scale(sc * k, sc * k);
-    ctx.drawImage(p.sprite, bx0 - p.cx, by0 - p.cy, bx1 - bx0, by1 - by0);
+    g.globalAlpha = a;
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    g.translate(cx + x * k, cy + s.dy + y * k);
+    g.rotate(rot);
+    g.scale(sc * k, sc * k);
+    g.drawImage(p.sprite, bx0 - p.cx, by0 - p.cy, bx1 - bx0, by1 - by0);
   }
 
   function frame(time) {
+    mx += (tmx - mx) * 0.05; my += (tmy - my) * 0.05;
     const st = states();
     const cur = st.findIndex(s => s.active);
     pumpBakes(cur < 0 ? 0 : cur);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (fctx) { fctx.setTransform(1, 0, 0, 1, 0, 0); fctx.clearRect(0, 0, fg.width, fg.height); }
     st.forEach((s, i) => {
       const c = comps[i];
       if (s.alpha <= 0.003) return;
       if (!c.baked) bakeComp(c);
-      for (const p of c.pieces) drawPiece(p, s, time, false);
-      for (const p of c.sparkles) drawPiece(p, s, time, true);
+      for (const p of c.pieces) drawPiece(ctx, p, s, time, false);
+      // every 4th sparkle floats in front of the page content
+      c.sparkles.forEach((p, j) => drawPiece(fctx && j % 4 === 0 ? fctx : ctx, p, s, time, true));
     });
-    ctx.globalAlpha = 1;
+    ctx.globalAlpha = 1; if (fctx) fctx.globalAlpha = 1;
     requestAnimationFrame(frame);
   }
 
-  function onResize() { computeLayout(); measure(); }
+  // ---------- ornaments: dividers, rules and emblems in the page, drawn with the same grain ----------
+  function ornament(kind) {
+    const P = [];
+    if (kind === 'divider') {
+      const cl = []; for (let i = 0; i <= 200; i++) cl.push([i * 5, 30 + 4 * Math.sin((i / 200) * TAU * 1.5)]);
+      P.push({ d: 0, layers: [L(ribbon(cl, 0.8, 0.8, 5), 70, { ang: 0, a: [0.6, 0.2] })] });
+      P.push({ d: 0, layers: crystal(500, 30, 18, 46) });
+      P.push({ d: 0, layers: [L([circle(462, 30, 3.2), circle(538, 30, 3.2), circle(440, 30, 2), circle(560, 30, 2)], 60, null)] });
+      P.push({ d: 0, layers: [L(circle(985, 30 + 4 * Math.sin(TAU * 1.5 * 0.985), 7), 230, { rad: [0.3, 0.3], r: 1, a: [0, 0.85] })] });
+      return { P, fw: 1000, fh: 60 };
+    }
+    if (kind === 'rule') {
+      P.push({ d: 0, layers: [L(ribbon([[14, 8], [1000, 8]], 2.6, 0.4, 0), null, { ang: 0, a: [0.85, 0.0] })] });
+      P.push({ d: 0, layers: [L(diamond(6, 8, 7, 14), 110, { ang: 90, a: [0.1, 0.7] })] });
+      return { P, fw: 1000, fh: 16 };
+    }
+    if (kind === 'eye') { P.push({ d: 0, layers: [L(circle(50, 50, 44), 220, { rad: [0.3, 0.3], r: 1, a: [0, 0.6] }), ...eye(50, 52, 62, 0)] }); }
+    if (kind === 'dome') {
+      const ribs = []; for (let k = 1; k < 4; k++) ribs.push(arc(50, 72, 40 * k / 4, 40, Math.PI, TAU, 30));
+      P.push({ d: 0, layers: [L(arc(50, 72, 40, 40, Math.PI, TAU, 60).concat([[10, 72]]), 222, { ang: 180, a: [0.05, 0.6] }, { lines: [lines(ribs, 0.8, 'rgba(30,28,26,0.35)')] }), L(circle(52, 62, 12), 240, { rad: [0.7, 0.3], r: 1, a: [0, 0.85] }), L(ellipse(50, 74, 46, 6), 70, { ang: 90, a: [0.2, 0.8] })] });
+    }
+    if (kind === 'cube') P.push({ d: 0, layers: [...cube(50, 34, 30), ...crystal(80, 20, 9, 22)] });
+    if (kind === 'moon') P.push({ d: 0, layers: [L(circle(48, 52, 38), 205, { ang: 45, a: [0.05, 0.75] }, { cut: [circle(64, 40, 33)] }), L(circle(72, 64, 6), 236, { rad: [0.3, 0.3], r: 1, a: [0, 0.8] })] });
+    return { P, fw: 100, fh: 100 };
+  }
+  function drawOrnaments() {
+    document.querySelectorAll('canvas.orn').forEach(cv => {
+      const w = cv.clientWidth; if (!w) return;
+      const { P, fw, fh } = ornament(cv.dataset.orn);
+      const k = w / fw, h = Math.round(fh * k);
+      cv.style.height = h + 'px';
+      cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
+      const g = cv.getContext('2d'), r = rng(3);
+      for (const p of P) {
+        prepare(p, r); bake(p, k);
+        g.drawImage(p.sprite, Math.round(p.b[0] * k * DPR), Math.round(p.b[1] * k * DPR));
+      }
+    });
+  }
+
+  function onResize() { computeLayout(); measure(); drawOrnaments(); }
   addEventListener('resize', () => { clearTimeout(onResize.t); onResize.t = setTimeout(onResize, 120); });
   new ResizeObserver(measure).observe(document.body);
-  computeLayout(); measure();
-  requestAnimationFrame(frame);
+  const sizeFg = () => { if (fg) { fg.width = canvas.width; fg.height = canvas.height; } };
+  addEventListener('resize', sizeFg);
+  computeLayout(); sizeFg(); measure(); drawOrnaments();
+  // text on the banners needs the serif loaded before baking
+  Promise.race([document.fonts.load('italic 21px "Instrument Serif"'), new Promise(r => setTimeout(r, 1500))])
+    .then(() => requestAnimationFrame(frame));
   window.__art = { comps, states, layout: () => layout };
 })();
