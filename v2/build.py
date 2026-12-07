@@ -1,0 +1,92 @@
+"""Build v2/index.html from _data/publist.yml + the extras below.  Run: python v2/build.py"""
+import html, re, pathlib, yaml
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+pubs = yaml.safe_load((ROOT / "_data/publist.yml").read_text())
+
+# venue + extra links per paper (keyed by a title prefix). None venue -> placeholder.
+EXTRA = {
+    "Video Diffusion Avatars": ("Preprint 2026", [("arXiv", "https://arxiv.org/abs/2610.23772"), ("Code", "https://github.com/SimonGiebenhain/video-diffusion-avatars/"), ("Video", "https://youtu.be/llai-LGR6DI")]),
+    "Pix2NPHM": (None, [("Code", "https://github.com/SimonGiebenhain/Pix2NPHM")]),
+    "FlexAvatar": ("CVPR 2026", [("Code", "https://github.com/tobias-kirschstein/flexavatar")]),
+    "Pixel3DMM": (None, [("Code", "https://github.com/SimonGiebenhain/pixel3dmm")]),
+    "BecomingLit": ("NeurIPS 2025", [("Code", "https://github.com/jonathsch/becominglit")]),
+    "NPGA": ("SIGGRAPH Asia 2024", []),
+    "GGHead": ("SIGGRAPH Asia 2024", [("Code", "https://github.com/tobias-kirschstein/gghead")]),
+    "MonoNPHM": ("CVPR 2024 · Highlight", [("Code", "https://github.com/SimonGiebenhain/MonoNPHM")]),
+    "DiffusionAvatars": ("CVPR 2024", [("Code", "https://github.com/tobias-kirschstein/diffusion-avatars")]),
+    "NeRSemble": ("SIGGRAPH 2023 · ACM TOG", [("Code", "https://github.com/tobias-kirschstein/nersemble"), ("Data", "https://github.com/tobias-kirschstein/nersemble-data")]),
+    "Learning Neural Parametric": ("CVPR 2023", [("Code + Data", "https://github.com/SimonGiebenhain/NPHM")]),
+    "Neural Puppeteer": ("ACCV 2022", [("Project Page", "https://urs-waldmann.github.io/NePu/")]),
+    "AIR-Nets": ("3DV 2021", [("Code", "https://github.com/SimonGiebenhain/AIR-Nets")]),
+    "Radar Ghost": ("RA-L 2021", []),
+}
+TITLE_FIX = {"NPGA: Neural Parametric Gaussian Avata": "NPGA: Neural Parametric Gaussian Avatars",
+             "Gghead: Fast and generalizable 3d gaussian heads": "GGHead: Fast and Generalizable 3D Gaussian Heads"}
+TYPO = {"hypbrid": "hybrid", "geonmetric": "geometric", "Monoculuar": "Monocular", "geomery": "geometry",
+        "prvides": "provides", "compeeling": "compelling", "cononical": "canonical", "movments": "movements",
+        "depndent": "dependent", "sillhouettes": "silhouettes", "synthtetic": "synthetic", "autonmous": "autonomous",
+        "SChmidt": "Schmidt", "lightning invariant": "lighting invariant", "to approach single": "to single"}
+
+
+def fix(s):
+    s = " ".join(str(s).split())
+    for a, b in TYPO.items():
+        s = s.replace(a, b)
+    return s
+
+
+def pub_html(p):
+    title = fix(TITLE_FIX.get(p["title"], p["title"]))
+    venue, links = next((v for k, v in EXTRA.items() if title.startswith(k)), (None, []))
+    if p.get("link", {}).get("url") and p["link"]["display"] == "Project Page":
+        links = [("Project Page", p["link"]["url"])] + links
+    elif p.get("link", {}).get("url"):
+        links = [("Paper", p["link"]["url"])] + links
+    authors = fix(p["authors"]).replace("<sup>*</sup>", "*")
+    authors = re.sub(r"Simon Giebenhain\*?", lambda m: f"<b>{m.group(0)}</b>", html.escape(authors).replace("&amp;", "&"))
+    img = p["image"]
+    src = f"../images/pubpic/{img}"
+    media = (f'<video muted loop playsinline preload="none" data-src="{src}"></video>' if img.endswith(".mp4")
+             else f'<img src="{src}" alt="" loading="lazy">')
+    v = f'<div class="venue">{venue}</div>' if venue else '<div class="venue tbd">[venue]</div>'
+    lk = "".join(f'<a class="btn" href="{u}">{t}</a>' for t, u in links)
+    return f"""
+      <article class="pub">
+        <div class="media">{media}</div>
+        <div>
+          {v}
+          <h4>{html.escape(title)}</h4>
+          <p class="authors">{authors}</p>
+          <p class="desc">{html.escape(fix(p['description']))}</p>
+          <div class="plinks">{lk}</div>
+        </div>
+      </article>"""
+
+
+REPOS = [  # (repo, label, what, stars as of 2026-12-07)
+    ("SimonGiebenhain/pixel3dmm", "Pixel3DMM", "Single-image 3D face reconstruction", 547),
+    ("SimonGiebenhain/NPHM", "NPHM", "Neural parametric head model + dataset", 287),
+    ("tobias-kirschstein/nersemble", "NeRSemble", "Multi-view head radiance fields", 262),
+    ("tobias-kirschstein/gghead", "GGHead", "3D Gaussian head GAN", 190),
+    ("SimonGiebenhain/MonoNPHM", "MonoNPHM", "Monocular dynamic head reconstruction", 190),
+    ("tobias-kirschstein/diffusion-avatars", "DiffusionAvatars", "Deferred diffusion head avatars", 179),
+    ("tobias-kirschstein/flexavatar", "FlexAvatar", "Complete 3D head avatars", 111),
+    ("tobias-kirschstein/nersemble-data", "nersemble-data", "Download + loading tools for NeRSemble", 101),
+    ("SimonGiebenhain/video-diffusion-avatars", "Video Diffusion Avatars", "Controllable avatars from VDMs", 73),
+    ("SimonGiebenhain/Pix2NPHM", "Pix2NPHM", "Single-image NPHM regression", 72),
+    ("jonathsch/becominglit", "BecomingLit", "Relightable Gaussian avatars", 41),
+    ("SimonGiebenhain/AIR-Nets", "AIR-Nets", "Attention-based implicit shape representation", 34),
+]
+repo_html = "".join(
+    f'<a class="repo" href="https://github.com/{r}"><div class="top"><span class="name">{n}</span>'
+    f'<span class="stars" data-repo="{r}">★ {s:,}</span></div><div class="what">{w}</div></a>'
+    for r, n, w, s in REPOS)
+total = sum(s for *_, s in REPOS)
+
+tpl = (ROOT / "v2/template.html").read_text()
+out = (tpl.replace("{{PUBS}}", "".join(pub_html(p) for p in pubs))
+          .replace("{{REPOS}}", repo_html)
+          .replace("{{TOTAL_STARS}}", f"{total:,}"))
+(ROOT / "v2/index.html").write_text(out)
+print("wrote v2/index.html,", len(pubs), "pubs,", total, "stars")

@@ -1,0 +1,510 @@
+/* Scroll-driven grain illustrations.
+ * Each composition = list of pieces in a 1000x1000 unit frame. A piece is baked once into a
+ * sprite (flat tone + stippled "ink" gradient + fine line work), then moved rigidly on scroll:
+ * compositions scatter apart (more sparkles) or pull together as you pass section boundaries.
+ */
+(() => {
+  'use strict';
+  const TAU = Math.PI * 2;
+  const canvas = document.getElementById('art');
+  const ctx = canvas.getContext('2d');
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- random ----------
+  function rng(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const NS = 512;
+  const NOISE = new Float32Array(NS * NS);
+  { const r = rng(7); for (let i = 0; i < NOISE.length; i++) NOISE[i] = r(); }
+
+  // ---------- geometry helpers (all return point lists in units) ----------
+  function ellipse(cx, cy, rx, ry, rot = 0, n = 120) {
+    const p = [], c = Math.cos(rot), s = Math.sin(rot);
+    for (let i = 0; i < n; i++) {
+      const t = (i / n) * TAU, x = rx * Math.cos(t), y = ry * Math.sin(t);
+      p.push([cx + x * c - y * s, cy + x * s + y * c]);
+    }
+    return p;
+  }
+  const circle = (cx, cy, r, n) => ellipse(cx, cy, r, r, 0, n || Math.max(24, Math.round(r * 1.2)));
+  function arc(cx, cy, rx, ry, a0, a1, n = 80) {
+    const p = [];
+    for (let i = 0; i <= n; i++) {
+      const t = a0 + (a1 - a0) * (i / n);
+      p.push([cx + rx * Math.cos(t), cy + ry * Math.sin(t)]);
+    }
+    return p;
+  }
+  // cubic bezier chain: [x0,y0, c1x,c1y,c2x,c2y,x1,y1, ...]
+  function bez(a, per = 28) {
+    const p = [[a[0], a[1]]];
+    for (let i = 2; i + 5 < a.length; i += 6) {
+      const x0 = a[i - 2], y0 = a[i - 1];
+      for (let k = 1; k <= per; k++) {
+        const t = k / per, u = 1 - t;
+        p.push([
+          u * u * u * x0 + 3 * u * u * t * a[i] + 3 * u * t * t * a[i + 2] + t * t * t * a[i + 4],
+          u * u * u * y0 + 3 * u * u * t * a[i + 1] + 3 * u * t * t * a[i + 3] + t * t * t * a[i + 5],
+        ]);
+      }
+    }
+    return p;
+  }
+  // thick band along a centreline; width from w0 to w1 (with a soft swell)
+  function ribbon(c, w0, w1, swell = 0.25) {
+    const L = [], R = [], n = c.length;
+    for (let i = 0; i < n; i++) {
+      const a = c[Math.max(0, i - 1)], b = c[Math.min(n - 1, i + 1)];
+      let dx = b[0] - a[0], dy = b[1] - a[1];
+      const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+      const t = i / (n - 1);
+      const w = (w0 + (w1 - w0) * t) * (1 + swell * Math.sin(Math.PI * t)) / 2;
+      L.push([c[i][0] - dy * w, c[i][1] + dx * w]);
+      R.push([c[i][0] + dy * w, c[i][1] - dx * w]);
+    }
+    return L.concat(R.reverse());
+  }
+  function offsetLine(c, d) {
+    const out = [], n = c.length;
+    for (let i = 0; i < n; i++) {
+      const a = c[Math.max(0, i - 1)], b = c[Math.min(n - 1, i + 1)];
+      let dx = b[0] - a[0], dy = b[1] - a[1];
+      const len = Math.hypot(dx, dy) || 1;
+      out.push([c[i][0] - (dy / len) * d, c[i][1] + (dx / len) * d]);
+    }
+    return out;
+  }
+  const diamond = (cx, cy, w, h) => [[cx, cy - h / 2], [cx + w / 2, cy], [cx, cy + h / 2], [cx - w / 2, cy]];
+  function drop(cx, cy, r, h) { // tip up
+    const p = [], n = 48;
+    for (let i = 0; i <= n; i++) { const t = Math.PI * (i / n); p.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); }
+    p.push([cx, cy - h]);
+    return p.reverse();
+  }
+  function leaf(x0, y0, x1, y1, bulge) {
+    const mx = (x0 + x1) / 2, my = (y0 + y1) / 2, dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy);
+    const nx = -dy / L, ny = dx / L;
+    const A = bez([x0, y0, mx + nx * bulge - dx * 0.2, my + ny * bulge - dy * 0.2, mx + nx * bulge + dx * 0.25, my + ny * bulge + dy * 0.25, x1, y1]);
+    const B = bez([x1, y1, mx - nx * bulge + dx * 0.25, my - ny * bulge + dy * 0.25, mx - nx * bulge - dx * 0.2, my - ny * bulge - dy * 0.2, x0, y0]);
+    return A.concat(B.slice(1));
+  }
+  function rrect(x, y, w, h, r) {
+    const p = [];
+    const cs = [[x + w - r, y + r, -Math.PI / 2], [x + w - r, y + h - r, 0], [x + r, y + h - r, Math.PI / 2], [x + r, y + r, Math.PI]];
+    for (const [cx, cy, a] of cs) for (let i = 0; i <= 12; i++) { const t = a + (Math.PI / 2) * (i / 12); p.push([cx + r * Math.cos(t), cy + r * Math.sin(t)]); }
+    return p;
+  }
+  function cloud(cx, cy, w) {
+    const h = w * 0.16;
+    return [
+      rrect(cx - w / 2, cy - h, w, h, h / 2),
+      circle(cx - w * 0.12, cy - h * 1.15, w * 0.2),
+      circle(cx + w * 0.16, cy - h * 0.95, w * 0.14),
+      circle(cx - w * 0.33, cy - h * 0.75, w * 0.1),
+    ].map(poly => poly.map(([x, y]) => [x, Math.min(y, cy)]));
+  }
+  const bboxOf = (polys) => {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const p of polys) for (const [x, y] of p) { if (x < x0) x0 = x; if (y < y0) y0 = y; if (x > x1) x1 = x; if (y > y1) y1 = y; }
+    return [x0, y0, x1, y1];
+  };
+  function toPath(polys, close = true) {
+    const P = new Path2D();
+    for (const p of polys) {
+      P.moveTo(p[0][0], p[0][1]);
+      for (let i = 1; i < p.length; i++) P.lineTo(p[i][0], p[i][1]);
+      if (close) P.closePath();
+    }
+    return P;
+  }
+
+  // ---------- layer shorthands ----------
+  // L(polys, tone, ink, extra): tone = flat grey (0-255) or null; ink = {ang, a:[a0,a1]} linear in degrees
+  // (alpha goes a0 -> a1 along that direction) or {rad:[rx,ry], r, a:[a0,a1]} radial (relative to bbox).
+  const L = (polys, tone, ink, extra = {}) => Object.assign({ polys: Array.isArray(polys[0][0]) ? polys : [polys], tone, ink }, extra);
+  const lines = (pls, w = 1, c = 'rgba(255,255,255,0.55)', noclip = false) => ({ pls, w, c, noclip });
+
+  function eye(cx, cy, w, look = 0) {
+    const h = w * 0.42;
+    const alm = bez([cx - w / 2, cy, cx - w / 4, cy - h, cx + w / 4, cy - h, cx + w / 2, cy, cx + w / 4, cy + h, cx - w / 4, cy + h, cx - w / 2, cy]);
+    const ir = h * 0.85;
+    return [
+      L(alm, 246, { rad: [0.5, 0.5], r: 0.7, a: [0.02, 0.35] }),
+      L(circle(cx + look, cy, ir), 120, { rad: [0.4, 0.35], r: 0.8, a: [0.15, 0.85] }, { clipTo: alm }),
+      L(circle(cx + look, cy, ir * 0.45), 22, null, { clipTo: alm }),
+      L(arc(cx + look, cy, ir, ir, Math.PI, TAU).concat([[cx + look - ir, cy]]), 40, { ang: 90, a: [0.6, 0.9] }, { clipTo: alm, op: 0.85 }),
+      L(circle(cx + look + ir * 0.3, cy + ir * 0.3, ir * 0.16), 255, null, { clipTo: alm }),
+    ];
+  }
+  function gridSphere(cx, cy, r, tone = 226) {
+    const pls = [];
+    for (let k = 1; k < 6; k++) { const ry = r * Math.sin((k / 6) * Math.PI); pls.push(ellipse(cx, cy + r * Math.cos((k / 6) * Math.PI), Math.sqrt(r * r - (r * Math.cos((k / 6) * Math.PI)) ** 2), r * 0.18 * Math.sin((k / 6) * Math.PI) + 0.01)); void ry; }
+    for (let k = 1; k < 6; k++) pls.push(ellipse(cx, cy, r * Math.cos((k / 6) * Math.PI), r));
+    return L(circle(cx, cy, r), tone, { rad: [0.32, 0.28], r: 1.05, a: [0, 0.8] }, { lines: [lines(pls, 0.8, 'rgba(30,28,26,0.32)')] });
+  }
+  function cube(cx, cy, s, tones = [238, 176, 118]) {
+    const dx = s * 0.866, h = s;
+    const top = [[cx, cy - s / 2], [cx + dx, cy], [cx, cy + s / 2], [cx - dx, cy]];
+    const left = [[cx - dx, cy], [cx, cy + s / 2], [cx, cy + s / 2 + h], [cx - dx, cy + h]];
+    const right = [[cx + dx, cy], [cx, cy + s / 2], [cx, cy + s / 2 + h], [cx + dx, cy + h]];
+    return [
+      L(top, tones[0], { ang: 90, a: [0.0, 0.18] }),
+      L(left, tones[1], { ang: 90, a: [0.1, 0.5] }),
+      L(right, tones[2], { ang: 90, a: [0.25, 0.75] }),
+    ];
+  }
+  function crystal(cx, cy, w, h) {
+    return [
+      L([[cx, cy - h / 2], [cx, cy + h / 2], [cx - w / 2, cy]], 236, { ang: 90, a: [0.0, 0.35] }),
+      L([[cx, cy - h / 2], [cx + w / 2, cy], [cx, cy + h / 2]], 120, { ang: 90, a: [0.25, 0.8] }),
+      L([[cx - w / 2, cy], [cx, cy + h * 0.12], [cx + w / 2, cy], [cx, cy + h / 2]], 90, { ang: 90, a: [0.2, 0.7] }, { op: 0.55 }),
+    ];
+  }
+  function fibSphere(cx, cy, r, n, rot = 0.6) {
+    const dots = [];
+    for (let i = 0; i < n; i++) {
+      const y = 1 - (i / (n - 1)) * 2, rr = Math.sqrt(1 - y * y), th = i * 2.399963;
+      let x = Math.cos(th) * rr, z = Math.sin(th) * rr;
+      const x2 = x * Math.cos(rot) - z * Math.sin(rot); z = x * Math.sin(rot) + z * Math.cos(rot); x = x2;
+      if (z < -0.1) continue;
+      dots.push([cx + x * r * 0.94, cy + y * r * 0.94, 1.0 + 2.2 * z, `rgba(28,26,24,${0.25 + 0.5 * z})`]);
+    }
+    return dots;
+  }
+
+  // ---------- compositions ----------
+  function compAbout() {
+    const P = [];
+    P.push({ d: 0.05, layers: [L(circle(520, 500, 470), null, { rad: [0.52, 0.5], r: 0.5, a: [0.11, 0] })] });
+    P.push({ d: 0.25, layers: [L(circle(785, 235, 108), 214, { ang: 45, a: [0.0, 0.6] }, { lines: [lines([circle(785, 235, 84), circle(785, 235, 60)], 0.8, 'rgba(255,255,255,0.45)')] })] });
+    const rc = bez([590, 300, 700, 250, 830, 350, 770, 460, 710, 570, 800, 640, 870, 580]);
+    P.push({ d: 0.5, layers: [L(ribbon(rc, 84, 20, 0.3), 240, { ang: 75, a: [0.03, 0.55] }, { lines: [lines([offsetLine(rc, -18), offsetLine(rc, 0), offsetLine(rc, 18)], 0.8, 'rgba(255,255,255,0.65)')] })] });
+    const head = bez([480, 228, 400, 228, 352, 270, 346, 335, 343, 352, 340, 365, 338, 378,
+      334, 392, 326, 410, 314, 428, 302, 440, 296, 448, 300, 455, 306, 462, 318, 464, 330, 462,
+      332, 470, 330, 476, 330, 480, 322, 486, 322, 492, 334, 494, 330, 500, 326, 508, 334, 514,
+      340, 520, 334, 532, 336, 545, 338, 560, 360, 572, 392, 576, 398, 600, 400, 640, 396, 700,
+      392, 760, 380, 800, 380, 800, 500, 800, 640, 800, 640, 800, 646, 700, 648, 500, 640, 360,
+      630, 270, 560, 228, 480, 228]);
+    const iso = []; for (let k = 0; k < 10; k++) iso.push(ellipse(520, 420, 30 + 28 * k, 40 + 36 * k, -0.2));
+    P.push({ d: 0.6, layers: [L(head, 233, { ang: 15, a: [0.0, 0.58] }, { lines: [lines(iso, 0.9, 'rgba(255,255,255,0.7)')] })] });
+    P.push({ d: 0.85, layers: eye(372, 380, 40, -3) });
+    P.push({ d: 0.7, layers: [L(ellipse(490, 210, 72, 18), 196, { ang: 90, a: [0.1, 0.7] }), L(ellipse(494, 177, 48, 16), 140, { ang: 80, a: [0.15, 0.8] }), L(circle(492, 141, 22), 236, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] })] });
+    const rb = bez([600, 790, 680, 860, 760, 760, 850, 820, 900, 855, 930, 830, 960, 880]);
+    P.push({ d: 0.5, layers: [L(ribbon(rb, 54, 10, 0.2), 96, { ang: 100, a: [0.25, 0.8] }, { lines: [lines([offsetLine(rb, 0)], 0.7, 'rgba(255,255,255,0.35)')] })] });
+    const camArc = arc(480, 480, 410, 410, Math.PI * 1.08, Math.PI * 1.62, 120), cams = [];
+    for (let i = 0; i <= 11; i++) { const t = Math.PI * 1.08 + (Math.PI * 0.54) * (i / 11); cams.push(circle(480 + 410 * Math.cos(t), 480 + 410 * Math.sin(t), 9)); }
+    P.push({ d: 0.2, layers: [L(cams, 70, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.8] }, { lines: [lines([camArc], 1.1, 'rgba(30,28,26,0.4)', true)] })] });
+    P.push({ d: 0.8, layers: [gridSphere(800, 690, 72)] });
+    P.push({ d: 0.4, layers: [L(drop(300, 845, 9, 26), 90, { ang: 90, a: [0.2, 0.7] }, { lines: [lines([ellipse(300, 905, 50, 9), ellipse(300, 905, 85, 15), ellipse(300, 905, 120, 21)], 0.9, 'rgba(30,28,26,0.38)', true)] })] });
+    P.push({ d: 0.95, layers: [L([[948, 40], [949, 40], [949, 330], [948, 330]], 60, null), ...crystal(948, 130, 30, 76), ...crystal(948, 255, 22, 54)] });
+    return { pieces: P, seed: 11, intro: 'converge', outro: 'scatter' };
+  }
+
+  function compResearch() {
+    const P = [];
+    P.push({ d: 0.05, layers: [L(circle(500, 540, 470), null, { rad: [0.5, 0.5], r: 0.5, a: [0.1, 0] })] });
+    for (const [ax, ay, bx, by] of [[430, 470, 520, 520], [520, 440, 600, 500], [600, 520, 660, 600]])
+      P.push({ d: 0.3, layers: [L([[880, 150], [ax, ay], [bx, by]], null, { ang: 135, a: [0.35, 0.0] })] });
+    const dome = arc(500, 650, 330, 330, Math.PI, TAU, 120).concat([[170, 650]]);
+    const ribs = [], leds = [];
+    for (let k = -4; k <= 4; k++) if (k) ribs.push(arc(500, 650, (330 * Math.abs(k)) / 5, 330, Math.PI, TAU, 60));
+    ribs.push([[500, 320], [500, 650]]);
+    for (let k = 1; k <= 4; k++) { const phi = (k / 5) * (Math.PI / 2), y = 650 - 330 * Math.sin(phi), hw = 330 * Math.cos(phi); ribs.push([[500 - hw, y], [500 + hw, y]]); for (let j = -4; j <= 4; j++) leds.push(circle(500 + (hw * j) / 5, y, 4.5, 12)); }
+    P.push({ d: 0.2, layers: [L(dome, 222, { ang: 180, a: [0.05, 0.55] }, { lines: [lines(ribs, 0.9, 'rgba(30,28,26,0.33)')] }), L(leds, 250, null, { lines: [lines(leds, 0.8, 'rgba(30,28,26,0.45)', true)] })] });
+    P.push({ d: 0.6, layers: [L(circle(500, 545, 104), 238, { rad: [0.72, 0.28], r: 1.0, a: [0, 0.88] }, { lines: [lines([ellipse(500, 560, 160, 34, -0.2)], 1.0, 'rgba(30,28,26,0.45)', true)] })] });
+    P.push({ d: 0.85, layers: [L(circle(882, 148, 26), 246, { rad: [0.6, 0.35], r: 1, a: [0, 0.5] }, { lines: [lines([ellipse(882, 148, 44, 44), ellipse(882, 148, 62, 62)], 0.8, 'rgba(30,28,26,0.3)', true)] })] });
+    P.push({ d: 0.4, layers: [L(ellipse(500, 652, 385, 44), 74, { ang: 90, a: [0.2, 0.85] }), L(ellipse(500, 646, 350, 30), 210, { ang: 270, a: [0.0, 0.5] })] });
+    const rc = bez([280, 700, 420, 780, 560, 700, 690, 770, 800, 830, 870, 780, 930, 880]);
+    P.push({ d: 0.6, layers: [L(ribbon(rc, 54, 16, 0.3), 206, { ang: 0, a: [0.05, 0.6] }, { lines: [lines([offsetLine(rc, -12), offsetLine(rc, 0), offsetLine(rc, 12)], 0.7, 'rgba(255,255,255,0.55)')] })] });
+    P.push({ d: 0.8, layers: [L(circle(165, 320, 80), 62, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.9] }, { lines: [lines([circle(165, 320, 62), circle(165, 320, 47)], 1, 'rgba(255,255,255,0.35)')] }), L(circle(165, 320, 32), 226, { rad: [0.35, 0.3], r: 1, a: [0, 0.8] }), L(circle(155, 310, 7), 255, null), L(arc(165, 320, 110, 110, -0.6, 0.6, 40), null, null, { lines: [lines([arc(165, 320, 110, 110, -0.55, 0.55, 40), arc(165, 320, 140, 140, -0.5, 0.5, 40), arc(165, 320, 170, 170, -0.45, 0.45, 40)], 1, 'rgba(30,28,26,0.35)', true)] })] });
+    P.push({ d: 0.7, layers: [L(cloud(800, 790, 210), 150, { ang: 90, a: [0.05, 0.6] })] });
+    P.push({ d: 0.75, layers: [L(drop(770, 850, 6, 18), 90, { ang: 90, a: [0.2, 0.7] }), L(drop(840, 880, 8, 22), 120, { ang: 90, a: [0.2, 0.7] })] });
+    const lf = leaf(190, 800, 350, 600, 70);
+    const veins = [[[190, 800], [350, 600]]]; for (let i = 1; i < 6; i++) { const t = i / 6, x = 190 + 160 * t, y = 800 - 200 * t; veins.push([[x, y], [x + 50, y + 18]], [[x, y], [x - 18, y - 50]]); }
+    P.push({ d: 0.5, layers: [L(lf, 198, { ang: 45, a: [0.05, 0.65] }, { lines: [lines(veins, 0.8, 'rgba(255,255,255,0.55)')] })] });
+    return { pieces: P, seed: 23, intro: 'converge', outro: 'collapse' };
+  }
+
+  function compCode() {
+    const P = [];
+    P.push({ d: 0.05, layers: [L(circle(520, 520, 470), null, { rad: [0.5, 0.5], r: 0.5, a: [0.1, 0] })] });
+    const fl = [[520, 650], [830, 770], [520, 890], [210, 770]], grid = [];
+    for (let i = 1; i < 8; i++) { const t = i / 8; grid.push([[520 + (210 - 520) * t, 650 + 120 * t], [830 + (520 - 830) * t, 770 + 120 * t]]); grid.push([[520 + 310 * t, 650 + 120 * t], [210 + 310 * t, 770 + 120 * t]]); }
+    P.push({ d: 0.2, layers: [L(fl, 224, { ang: 90, a: [0.02, 0.45] }, { lines: [lines(grid, 0.8, 'rgba(30,28,26,0.28)')] })] });
+    const s = 62, stack = [[420, 640], [420, 578 - 0], [420, 516], [474, 485], [366, 485], [420, 392]];
+    stack.forEach(([x, y], i) => P.push({ d: 0.4 + 0.08 * i, layers: cube(x, y - s, s) }));
+    P.push({ d: 0.9, layers: crystal(420, 230, 70, 150) });
+    P.push({ d: 0.5, layers: [L(circle(715, 420, 150), 234, { rad: [0.33, 0.3], r: 1.05, a: [0, 0.62] }, { dots: fibSphere(715, 420, 150, 520) })] });
+    const nodes = [[790, 150], [850, 105], [905, 175], [840, 230], [930, 260], [770, 245], [880, 310]], edges = [];
+    nodes.forEach((a, i) => nodes.map((b, j) => [Math.hypot(a[0] - b[0], a[1] - b[1]), j]).sort((x, y) => x[0] - y[0]).slice(1, 3).forEach(([, j]) => edges.push([a, nodes[j]])));
+    P.push({ d: 0.85, layers: [L(nodes.map(([x, y]) => circle(x, y, 11)), 64, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.85] }, { lines: [lines(edges, 1, 'rgba(30,28,26,0.45)', true)] })] });
+    P.push({ d: 0.7, layers: [L(circle(205, 235, 92), 202, { ang: 45, a: [0.05, 0.7] }, { cut: [circle(245, 205, 82)] })] });
+    const rc = bez([110, 600, 200, 480, 280, 640, 360, 540, 400, 490, 440, 470, 470, 500]);
+    P.push({ d: 0.6, layers: [L(ribbon(rc, 44, 12, 0.2), 104, { ang: 90, a: [0.2, 0.75] }, { lines: [lines([offsetLine(rc, 0)], 0.7, 'rgba(255,255,255,0.4)')] })] });
+    const beads = []; for (let i = 0; i < 6; i++) beads.push(ellipse(905, 470 + i * 62, 11, 17));
+    P.push({ d: 0.95, layers: [L([[904, 420], [905, 420], [905, 860], [904, 860]], 60, null), L(beads, 96, { rad: [0.35, 0.3], r: 1, a: [0.05, 0.8] }), L(drop(905, 890, 7, 20), 110, { ang: 90, a: [0.2, 0.7] })] });
+    return { pieces: P, seed: 37, intro: 'bloom', outro: 'scatter' };
+  }
+
+  function compMisc() {
+    const P = [];
+    P.push({ d: 0.05, layers: [L(circle(520, 520, 470), null, { rad: [0.5, 0.5], r: 0.5, a: [0.1, 0] })] });
+    P.push({ d: 0.2, layers: [L(circle(640, 330, 175), 226, { rad: [0.3, 0.3], r: 1.0, a: [0, 0.55] }, { lines: [lines([circle(690, 300, 22), circle(590, 380, 34), circle(700, 410, 14)], 0.8, 'rgba(30,28,26,0.25)')] })] });
+    const ridge = [[470, 420], [430, 520], [455, 600], [410, 760]];
+    P.push({ d: 0.4, layers: [L([[230, 770], [455, 425], [485, 425], [700, 770]], 204, { ang: 0, a: [0.03, 0.7] }, { lines: [lines([ridge], 0.9, 'rgba(255,255,255,0.5)')] })] });
+    P.push({ d: 0.5, layers: [L([[500, 770], [700, 530], [722, 530], [930, 770]], 140, { ang: 20, a: [0.15, 0.8] })] });
+    const wave = (y, amp, th, ph) => { const top = [], bot = []; for (let i = 0; i <= 90; i++) { const x = 170 + (720 * i) / 90; top.push([x, y + amp * Math.sin(i / 9 + ph)]); bot.push([x, y + th + amp * Math.sin(i / 9 + ph + 0.6)]); } return top.concat(bot.reverse()); };
+    P.push({ d: 0.6, layers: [L(wave(752, 12, 34, 0), 232, { ang: 90, a: [0.02, 0.4] })] });
+    P.push({ d: 0.7, layers: [L(wave(792, 13, 34, 1.4), 172, { ang: 90, a: [0.1, 0.6] })] });
+    P.push({ d: 0.8, layers: [L(wave(832, 14, 36, 2.6), 108, { ang: 90, a: [0.2, 0.8] })] });
+    const stem = bez([250, 790, 240, 680, 280, 590, 250, 470]);
+    P.push({ d: 0.75, layers: [L(ribbon(stem, 7, 4, 0), 70, null), L(leaf(250, 470, 175, 335, 42), 236, { ang: 300, a: [0.02, 0.5] }), L(leaf(250, 470, 330, 335, 42), 170, { ang: 240, a: [0.1, 0.7] }), L(leaf(250, 470, 252, 300, 40), 212, { ang: 270, a: [0.05, 0.6] }, { lines: [lines([[[250, 470], [252, 310]]], 0.8, 'rgba(255,255,255,0.5)')] }), L(leaf(248, 640, 330, 600, 22), 150, { ang: 0, a: [0.1, 0.6] })] });
+    const dand = (cx, cy, r0) => { const d = []; for (let ring = 1; ring <= 3; ring++) { const n = 6 * ring + 2; for (let i = 0; i < n; i++) { const t = (i / n) * TAU + ring; d.push(circle(cx + r0 * ring * Math.cos(t), cy + r0 * ring * Math.sin(t), 4.5 - ring, 10)); } } return d; };
+    P.push({ d: 0.85, layers: [L(bez([800, 760, 790, 700, 815, 640, 805, 560]), null, null, { lines: [lines([bez([800, 760, 790, 700, 815, 640, 805, 560])], 1.1, 'rgba(30,28,26,0.5)', true)] }), L(dand(805, 545, 17), 60, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.8] })] });
+    P.push({ d: 0.9, layers: [L(bez([880, 760, 885, 720, 870, 690, 878, 650]), null, null, { lines: [lines([bez([880, 760, 885, 720, 870, 690, 878, 650])], 1, 'rgba(30,28,26,0.5)', true)] }), L(dand(878, 638, 11), 70, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.8] })] });
+    return { pieces: P, seed: 53, intro: 'converge', outro: 'none' };
+  }
+
+  // ---------- sparkles ----------
+  function makeSparkles(seed, n = 70) {
+    const r = rng(seed), S = [];
+    for (let i = 0; i < n; i++) {
+      const ang = r() * TAU, rad = 300 + r() * 260;
+      const x = 500 + Math.cos(ang) * rad, y = 500 + Math.sin(ang) * rad * 0.95;
+      const k = r(); let layers;
+      if (k < 0.38) { const w = 9 + r() * 18; layers = r() < 0.45 ? crystal(x, y, w, w * 2.4) : [L(diamond(x, y, w, w * 2.3), 150, { ang: 90, a: [0.05, 0.75] })]; }
+      else if (k < 0.66) layers = [L(circle(x, y, 2.5 + r() * 4.5, 16), 80 + r() * 90, null)];
+      else if (k < 0.86) layers = [L(circle(x, y, 7 + r() * 13), 228, { rad: [0.3, 0.28], r: 1, a: [0, 0.85] })];
+      else layers = [L(drop(x, y, 4 + r() * 5, 14 + r() * 8), 110, { ang: 90, a: [0.15, 0.7] })];
+      S.push({ layers, th: r(), d: 0.4 + r() * 0.6, sparkle: true });
+    }
+    return S;
+  }
+
+  // ---------- baking ----------
+  let bakeK = 0, DPR = 1;
+  function prepare(piece, r) {
+    const all = [];
+    for (const l of piece.layers) {
+      l.path = toPath(l.polys);
+      l.bbox = bboxOf(l.polys);
+      if (l.clipTo) l.clipPath = toPath([l.clipTo]);
+      if (l.cut) l.cutPath = toPath(l.cut);
+      all.push(...l.polys);
+      if (l.lines) for (const ln of l.lines) { ln.path = toPath(ln.pls, false); if (ln.noclip) all.push(...ln.pls); }
+      if (l.dots) for (const d of l.dots) all.push([[d[0] - d[2], d[1] - d[2]], [d[0] + d[2], d[1] + d[2]]]);
+    }
+    const b = bboxOf(all);
+    piece.b = [b[0] - 4, b[1] - 4, b[2] + 4, b[3] + 4];
+    piece.cx = (b[0] + b[2]) / 2; piece.cy = (b[1] + b[3]) / 2;
+    let dx = piece.cx - 500 + (r() - 0.5) * 120, dy = piece.cy - 500 + (r() - 0.5) * 120;
+    const len = Math.hypot(dx, dy) || 1;
+    piece.dir = [dx / len, dy / len];
+    piece.fly = 170 + 300 * piece.d + r() * 90;
+    piece.spin = (r() - 0.5) * 1.6;
+    piece.ph = r() * TAU; piece.fr = 0.6 + r() * 0.8;
+    if (piece.th === undefined) piece.th = -1;
+  }
+
+  function inkGradient(g, l) {
+    const [x0, y0, x1, y1] = l.bbox, w = x1 - x0, h = y1 - y0, ink = l.ink;
+    let grad;
+    if (ink.rad) {
+      const cx = x0 + w * ink.rad[0], cy = y0 + h * ink.rad[1];
+      grad = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * ink.r);
+    } else {
+      const a = (ink.ang * Math.PI) / 180, ux = Math.cos(a), uy = Math.sin(a);
+      const ext = (Math.abs(ux) * w + Math.abs(uy) * h) / 2, mx = x0 + w / 2, my = y0 + h / 2;
+      grad = g.createLinearGradient(mx - ux * ext, my - uy * ext, mx + ux * ext, my + uy * ext);
+    }
+    grad.addColorStop(0, `rgba(0,0,0,${ink.a[0]})`);
+    grad.addColorStop(1, `rgba(0,0,0,${ink.a[1]})`);
+    return grad;
+  }
+
+  function bake(piece, k) {
+    const s = k * DPR, [bx0, by0, bx1, by1] = piece.b;
+    const cw = Math.max(1, Math.ceil((bx1 - bx0) * s)), ch = Math.max(1, Math.ceil((by1 - by0) * s));
+    const out = document.createElement('canvas'); out.width = cw; out.height = ch;
+    const g = out.getContext('2d');
+    const tmp = document.createElement('canvas'); tmp.width = cw; tmp.height = ch;
+    const t = tmp.getContext('2d', { willReadFrequently: true });
+    const lay = document.createElement('canvas'); lay.width = cw; lay.height = ch;
+    const lg = lay.getContext('2d');
+    const T = [s, 0, 0, s, -bx0 * s, -by0 * s];
+    const gs = Math.max(1, Math.round(DPR * 1.1));
+    const ox = (Math.random() * NS) | 0, oy = (Math.random() * NS) | 0;
+    for (const l of piece.layers) {
+      lg.setTransform(1, 0, 0, 1, 0, 0); lg.clearRect(0, 0, cw, ch); lg.setTransform(...T);
+      lg.save();
+      if (l.clipPath) lg.clip(l.clipPath);
+      if (l.tone !== null && l.tone !== undefined) { const v = Math.round(l.tone); lg.fillStyle = `rgb(${v},${v - 2},${v - 6})`; lg.fill(l.path); }
+      if (l.ink) {
+        t.setTransform(1, 0, 0, 1, 0, 0); t.clearRect(0, 0, cw, ch); t.setTransform(...T);
+        t.fillStyle = inkGradient(t, l); t.fill(l.path);
+        t.setTransform(1, 0, 0, 1, 0, 0);
+        const img = t.getImageData(0, 0, cw, ch), d = img.data;
+        const light = l.inkLight;
+        for (let y = 0; y < ch; y++) {
+          const row = (((y / gs) | 0) + oy) % NS * NS;
+          for (let x = 0; x < cw; x++) {
+            const i = (y * cw + x) * 4, a = d[i + 3];
+            if (!a) continue;
+            const av = a / 255, n = NOISE[row + ((((x / gs) | 0) + ox) % NS)];
+            const v = 0.28 * (n < av ? 1 : 0) + 0.72 * Math.min(1, Math.max(0, av + (n - 0.5) * 0.55 * Math.min(1, av * 3)));
+            d[i] = light ? 250 : 30; d[i + 1] = light ? 248 : 28; d[i + 2] = light ? 242 : 26;
+            d[i + 3] = Math.min(255, v * 255);
+          }
+        }
+        t.putImageData(img, 0, 0);
+        lg.setTransform(1, 0, 0, 1, 0, 0); lg.drawImage(tmp, 0, 0); lg.setTransform(...T);
+      }
+      if (l.dots) for (const [x, y, r, c] of l.dots) { lg.fillStyle = c; lg.beginPath(); lg.arc(x, y, r, 0, TAU); lg.fill(); }
+      if (l.lines) for (const ln of l.lines) {
+        lg.save(); if (!ln.noclip) lg.clip(l.path);
+        lg.strokeStyle = ln.c; lg.lineWidth = ln.w / k; lg.lineCap = 'round'; lg.lineJoin = 'round';
+        lg.stroke(ln.path); lg.restore();
+      }
+      lg.restore();
+      if (l.cutPath) { lg.globalCompositeOperation = 'destination-out'; lg.fill(l.cutPath); lg.globalCompositeOperation = 'source-over'; }
+      g.globalAlpha = l.op ?? 1; g.drawImage(lay, 0, 0); g.globalAlpha = 1;
+    }
+    piece.sprite = out;
+  }
+
+  // ---------- setup ----------
+  const comps = [compAbout(), compResearch(), compCode(), compMisc()];
+  comps.forEach((c, i) => {
+    const r = rng(c.seed);
+    c.sparkles = makeSparkles(c.seed * 7 + 1);
+    for (const p of c.pieces) prepare(p, r);
+    for (const p of c.sparkles) prepare(p, r);
+    c.baked = false;
+    c.index = i;
+  });
+
+  let W = 0, H = 0, layout = { cx: 0, cy: 0, k: 1, wide: true };
+  let bakeQueue = [];
+  function computeLayout() {
+    W = innerWidth; H = innerHeight; DPR = Math.min(2, devicePixelRatio || 1);
+    canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
+    const wide = W >= 1000;
+    const S = wide ? Math.min(H * 0.95, W * 0.5) : Math.min(W * 1.1, H * 0.85);
+    layout = { cx: wide ? W * 0.7 : W * 0.5, cy: H * 0.52, k: S / 1000, wide };
+    document.documentElement.classList.toggle('art-narrow', !wide);
+    if (Math.abs(layout.k - bakeK) / (bakeK || 1) > 0.12) {
+      bakeK = layout.k * 1.1;
+      comps.forEach(c => (c.baked = false));
+      bakeQueue = comps.slice();
+    }
+  }
+  function bakeComp(c) {
+    for (const p of c.pieces) bake(p, bakeK);
+    for (const p of c.sparkles) bake(p, bakeK);
+    c.baked = true;
+  }
+  function pumpBakes(currentIdx) {
+    // bake the visible composition synchronously, the rest one per idle slot
+    const cur = comps[currentIdx];
+    if (cur && !cur.baked) bakeComp(cur);
+    const next = bakeQueue.find(c => !c.baked);
+    if (next) (window.requestIdleCallback || setTimeout)(() => { if (!next.baked) bakeComp(next); });
+  }
+
+  // ---------- scroll choreography ----------
+  let sections = [];
+  function measure() {
+    sections = [...document.querySelectorAll('[data-comp]')].map(el => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top + scrollY, bottom: r.bottom + scrollY };
+    });
+  }
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const ease = x => x * x * (3 - 2 * x);
+  const smooth = (a, b, x) => ease(clamp((x - a) / (b - a)));
+
+  const t0 = performance.now();
+  function states() {
+    const focus = scrollY + H * 0.5, T = H * 0.55, n = comps.length;
+    const st = [];
+    const loadP = reduceMotion ? 1 : ease(clamp((performance.now() - t0 - 150) / 1700));
+    for (let i = 0; i < n; i++) {
+      const sec = sections[i] || { top: 0, bottom: 1 };
+      const inP = i === 0 ? loadP : clamp((focus - (sections[i - 1].bottom - T)) / (2 * T));
+      const outP = i === n - 1 ? 0 : clamp((focus - (sec.bottom - T)) / (2 * T));
+      const c = comps[i];
+      let scatter = 0, collapse = 0;
+      const ein = 1 - ease(inP), eout = ease(outP);
+      if (c.intro === 'converge') scatter += 1.0 * ein; else if (c.intro === 'bloom') collapse += ein;
+      if (c.outro === 'scatter') scatter += 1.3 * eout; else if (c.outro === 'collapse') collapse += eout;
+      const alpha = smooth(0.3, 0.8, inP) * (1 - smooth(0.2, 0.7, outP));
+      const span = Math.max(1, sec.bottom - sec.top);
+      const drift = clamp((focus - sec.top) / span, -0.5, 1.5) - 0.5;
+      st.push({ scatter, collapse: Math.min(collapse, 1), alpha, drift, active: inP > 0.5 && outP < 0.5 });
+    }
+    return st;
+  }
+
+  function drawPiece(p, s, time, isSpark) {
+    const { cx, cy, k } = layout;
+    let x = p.cx - 500, y = p.cy - 500;
+    const sc0 = s.scatter, co = s.collapse;
+    const fly = isSpark ? 120 + 260 * p.d : p.fly;
+    x += p.dir[0] * fly * sc0; y += p.dir[1] * fly * sc0;
+    const pull = 1 - 0.82 * co;
+    x *= pull; y *= pull;
+    let rot = p.spin * sc0 + p.spin * 2.2 * co;
+    let sc = (1 + 0.12 * sc0 * p.d) * (1 - 0.55 * co);
+    y -= p.d * s.drift * 70;
+    if (!reduceMotion) {
+      const tt = time * 0.00035 * p.fr + p.ph;
+      x += Math.sin(tt) * 5 * p.d; y += Math.cos(tt * 0.8) * 6 * p.d;
+      rot += Math.sin(tt * 0.6) * 0.012 * p.d;
+    }
+    let a = s.alpha;
+    if (isSpark) {
+      const level = 0.32 + 0.75 * sc0 - 0.25 * co;
+      a *= smooth(p.th, p.th + 0.12, level);
+      if (!reduceMotion) a *= 0.75 + 0.25 * Math.sin(time * 0.0012 * p.fr + p.ph);
+    }
+    if (a <= 0.004 || !p.sprite) return;
+    const [bx0, by0, bx1, by1] = p.b;
+    ctx.globalAlpha = a;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    ctx.translate(cx + x * k, cy + y * k);
+    ctx.rotate(rot);
+    ctx.scale(sc * k, sc * k);
+    ctx.drawImage(p.sprite, bx0 - p.cx, by0 - p.cy, bx1 - bx0, by1 - by0);
+  }
+
+  function frame(time) {
+    const st = states();
+    const cur = st.findIndex(s => s.active);
+    pumpBakes(cur < 0 ? 0 : cur);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    st.forEach((s, i) => {
+      const c = comps[i];
+      if (s.alpha <= 0.003) return;
+      if (!c.baked) bakeComp(c);
+      for (const p of c.pieces) drawPiece(p, s, time, false);
+      for (const p of c.sparkles) drawPiece(p, s, time, true);
+    });
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(frame);
+  }
+
+  function onResize() { computeLayout(); measure(); }
+  addEventListener('resize', () => { clearTimeout(onResize.t); onResize.t = setTimeout(onResize, 120); });
+  new ResizeObserver(measure).observe(document.body);
+  computeLayout(); measure();
+  requestAnimationFrame(frame);
+  window.__art = { comps, states, layout: () => layout };
+})();

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simon Giebenhain</title>
+  <meta name="description" content="Simon Giebenhain — PhD student at TUM (Niessnerlab): virtual avatars, generative models, dynamic 3D scene representations.">
+  <link rel="icon" href="../images/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="art" aria-hidden="true"></canvas>
+  <div class="veil"></div>
+  <div class="grain"></div>
+
+  <header class="topbar">
+    <a class="brand" href="#about">Simon Gieben<em>ha</em>in</a>
+    <nav class="tabs">
+      <a href="#about">About</a>
+      <a href="#research">Research</a>
+      <a href="#code">Code &amp; Data</a>
+      <a href="#misc">Miscellanea</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="sec" id="about" data-comp="0">
+      <div class="hero">
+        <img src="../images/profile_web.jpg" alt="Simon Giebenhain">
+        <div>
+          <h1>Simon Gieben<em>ha</em>in</h1>
+          <p class="role">PhD student · Technical University of Munich · <a href="https://niessnerlab.org">Niessnerlab</a></p>
+        </div>
+      </div>
+      <div class="bio">
+        <p>My general areas of interest are machine learning and computer vision. More specifically, I am highly interested in
+          virtual avatars, generative models and dynamic scene representations. I am on the search for the right amount of
+          domain-specific inductive biases in heavily data-driven, transformer-based solutions.</p>
+        <p>Previously, I received my master's degree at the University of Konstanz under the supervision of Prof. Bastian Goldlücke.</p>
+        <p class="note">I will enter the job market soon and am starting to look for research scientist positions or interesting start-ups.</p>
+      </div>
+      <div class="links">
+        <a href="mailto:simon.giebenhain@tum.de">Email</a>
+        <a href="../docs/cv_simon_giebenhain.pdf">CV</a>
+        <a href="https://scholar.google.com/citations?&user=nhRzTtEAAAAJ">Google Scholar</a>
+        <a href="https://github.com/SimonGiebenhain">GitHub</a>
+        <a href="https://www.linkedin.com/in/simon-giebenhain-14a497285/">LinkedIn</a>
+        <a href="https://twitter.com/SGiebenhain">X / Twitter</a>
+      </div>
+    </section>
+
+    <section class="sec" id="research" data-comp="1">
+      <div class="sec-head"><span class="num">ii</span><h2>Research</h2></div>
+      {{PUBS}}
+    </section>
+
+    <section class="sec" id="code" data-comp="2">
+      <div class="sec-head"><span class="num">iii</span><h2>Code &amp; Data</h2></div>
+      <p>Most projects come with open code; together the repositories have <b>{{TOTAL_STARS}}</b> GitHub stars.</p>
+      <div class="repos">{{REPOS}}</div>
+      <p class="small">Star counts are refreshed live from GitHub when available.</p>
+
+      <h3>Datasets</h3>
+      <div class="data">
+        <div class="dataset">
+          <h4>NPHM dataset</h4>
+          <p>Complete, high-quality 3D head geometry captured with structured-light scanners, used to train Neural Parametric Head Models.</p>
+          <ul class="facts"><li><b>255+</b>people</li><li><b>23</b>expressions each</li></ul>
+          <a class="btn" href="https://github.com/SimonGiebenhain/NPHM">Access via GitHub</a>
+        </div>
+        <div class="dataset">
+          <h4>NeRSemble</h4>
+          <p>Multi-view video capture of human heads: 16 synchronised cameras recording dynamic facial performances.</p>
+          <ul class="facts"><li><b>220+</b>subjects</li><li><b>4,700</b>sequences</li><li><b>16</b>cameras · 7.1 MP · 73 fps</li></ul>
+          <a class="btn" href="https://github.com/tobias-kirschstein/nersemble-data">Data</a>
+          <a class="btn" href="https://github.com/tobias-kirschstein/nersemble-benchmark">Benchmark</a>
+        </div>
+        <div class="dataset">
+          <h4>BecomingLit</h4>
+          <p>Light-stage recordings of human heads under controlled illumination, for relightable avatars. <span class="ph">[key numbers to be filled]</span></p>
+          <a class="btn" href="https://jonathsch.github.io/becominglit">Project page</a>
+          <a class="btn" href="https://github.com/jonathsch/becominglit">GitHub</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="misc" data-comp="3">
+      <div class="sec-head"><span class="num">iv</span><h2>Miscellanea</h2></div>
+
+      <h3>Teaching</h3>
+      <ul class="list">
+        <li><span class="when">[term]</span><span class="ph">[course / role — to be filled]</span></li>
+        <li><span class="when">[term]</span><span class="ph">[course / role — to be filled]</span></li>
+      </ul>
+
+      <h3>Talks</h3>
+      <ul class="list">
+        <li><span class="when">[date]</span><span class="ph">[title — venue / host, to be filled]</span></li>
+        <li><span class="when">[date]</span><span class="ph">[title — venue / host, to be filled]</span></li>
+      </ul>
+
+      <h3>Academic service</h3>
+      <p>Reviewer for</p>
+      <div class="chips">
+        <span class="chip star">CVPR <small>· Outstanding Reviewer [year]</small></span>
+        <span class="chip">ICCV</span><span class="chip">ECCV</span><span class="chip">ICLR</span><span class="chip">NeurIPS</span>
+        <span class="chip">SIGGRAPH</span><span class="chip">SIGGRAPH Asia</span><span class="chip">Eurographics</span>
+      </div>
+
+      <h3>Hobbies</h3>
+      <p class="ph">[A few lines about what you do away from the GPU — to be filled.]</p>
+    </section>
+  </main>
+
+  <footer>© 2026 Simon Giebenhain · Illustrations are drawn procedurally in the browser.</footer>
+
+  <script src="art.js"></script>
+  <script>
+    // active tab
+    const tabs = [...document.querySelectorAll('.tabs a')];
+    const secs = tabs.map(a => document.querySelector(a.getAttribute('href')));
+    function markTab() {
+      const y = scrollY + innerHeight * 0.4;
+      let i = 0; secs.forEach((s, k) => { if (s.offsetTop <= y) i = k; });
+      tabs.forEach((a, k) => a.classList.toggle('on', k === i));
+    }
+    addEventListener('scroll', markTab, { passive: true }); markTab();
+    // play videos only while visible
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      const v = e.target;
+      if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
+    }), { rootMargin: '200px' });
+    document.querySelectorAll('video[data-src]').forEach(v => io.observe(v));
+    // live star counts (progressive enhancement)
+    document.querySelectorAll('[data-repo]').forEach(el => {
+      fetch('https://api.github.com/repos/' + el.dataset.repo).then(r => r.ok ? r.json() : null)
+        .then(j => { if (j && j.stargazers_count != null) el.textContent = '★ ' + j.stargazers_count.toLocaleString('en'); })
+        .catch(() => {});
+    });
+  </script>
+</body>
+</html>
