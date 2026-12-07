@@ -84,8 +84,22 @@ repo_html = "".join(
     for r, n, w, s in REPOS)
 total = sum(s for *_, s in REPOS)
 
+
+def zones(pubs):
+    """Research is split into art zones (one composition each) grouped by topic."""
+    cuts = [(0, 4), (4, 7), (7, 11), (11, len(pubs))]
+    out = []
+    for z, (a, e) in enumerate(cuts):
+        head = HEAD if z == 0 else ""
+        out.append(f'<div class="zone" data-comp>{head}' + "".join(pub_html(p) for p in pubs[a:e]) + "</div>")
+    return "".join(out)
+
+
 tpl = (ROOT / "v2/template.html").read_text()
-out = (tpl.replace("{{PUBS}}", "".join(pub_html(p) for p in pubs))
+m = re.search(r'(<canvas class="orn divider" data-orn="divider"></canvas>\s*<div class="sec-head"><canvas class="orn emblem" data-orn="dome">.*?</div>)', tpl, re.S)
+HEAD = m.group(1)
+tpl = tpl.replace(HEAD, "", 1)
+out = (tpl.replace("{{PUBS}}", zones(pubs))
           .replace("{{REPOS}}", repo_html)
           .replace("{{TOTAL_STARS}}", f"{total:,}"))
 (ROOT / "v2/index.html").write_text(out)

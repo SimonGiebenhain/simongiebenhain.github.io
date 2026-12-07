@@ -250,7 +250,7 @@
     const lf = leaf(190, 800, 350, 600, 70);
     const veins = [[[190, 800], [350, 600]]]; for (let i = 1; i < 6; i++) { const t = i / 6, x = 190 + 160 * t, y = 800 - 200 * t; veins.push([[x, y], [x + 50, y + 18]], [[x, y], [x - 18, y - 50]]); }
     P.push({ d: 0.5, layers: [L(lf, 198, { ang: 45, a: [0.05, 0.65] }, { lines: [lines(veins, 0.8, 'rgba(255,255,255,0.55)')] })] });
-    return { pieces: P, seed: 23, intro: 'converge', outro: 'collapse' };
+    return { pieces: P, seed: 23, intro: 'bloom', outro: 'scatter' };
   }
 
   function compCode() {
@@ -296,6 +296,140 @@
   }
 
   // ---------- sparkles ----------
+  // ---- extra helpers for the topic compositions ----
+  function capsule(x0, y0, x1, y1, w) { return ribbon([[x0, y0], [x1, y1]], w, w, 0); }
+  function arrow(x0, y0, x1, y1, head = 16) {
+    const a = Math.atan2(y1 - y0, x1 - x0), h = head;
+    return [[x1, y1], [x1 - h * Math.cos(a - 0.35), y1 - h * Math.sin(a - 0.35)], [x1 - h * Math.cos(a + 0.35), y1 - h * Math.sin(a + 0.35)]];
+  }
+  function gear(cx, cy, r, teeth, depth = 0.18) {
+    const p = [], n = teeth * 16;
+    for (let i = 0; i < n; i++) {
+      const t = (i / n) * TAU, ph = (i % 16) / 16;
+      const k = ph < 0.4 ? 1 : ph < 0.5 ? 1 - (ph - 0.4) * 10 * depth : ph < 0.9 ? 1 - depth : 1 - depth + (ph - 0.9) * 10 * depth;
+      p.push([cx + r * k * Math.cos(t), cy + r * k * Math.sin(t)]);
+    }
+    return p;
+  }
+  const label = (x, y, str, size = 26, color = 'rgba(30,28,26,0.85)') => ({ line: [[x - 40, y], [x + 40, y]], str, size, color });
+
+  function compLearning() {
+    const P = [];
+    P.push({ d: 0.05, layers: [L(circle(520, 520, 470), null, { rad: [0.5, 0.5], r: 0.5, a: [0.1, 0] })] });
+    // curved loss landscape, oblique projection
+    const hgt = (u, v) => 0.55 * Math.sin(2.2 * u + 0.6) * Math.cos(1.7 * v) + 0.35 * (u * u + v * v) - 0.2;
+    const pr = (u, v) => [520 + (u - v) * 0.866 * 300, 600 + (u + v) * 0.5 * 300 - hgt(u, v) * 150];
+    const edge = []; const N = 40;
+    for (let i = 0; i <= N; i++) edge.push(pr(-1 + 2 * i / N, -1));
+    for (let i = 0; i <= N; i++) edge.push(pr(1, -1 + 2 * i / N));
+    for (let i = N; i >= 0; i--) edge.push(pr(-1 + 2 * i / N, 1));
+    for (let i = N; i >= 0; i--) edge.push(pr(-1, -1 + 2 * i / N));
+    const grid = [];
+    for (let k = 0; k <= 12; k++) { const a = -1 + 2 * k / 12, g1 = [], g2 = []; for (let i = 0; i <= N; i++) { const b = -1 + 2 * i / N; g1.push(pr(a, b)); g2.push(pr(b, a)); } grid.push(g1, g2); }
+    P.push({ d: 0.3, layers: [L(edge, 222, { ang: 70, a: [0.0, 0.55] }, { lines: [lines(grid, 0.8, 'rgba(30,28,26,0.3)'), lines([edge], 1.1, 'rgba(30,28,26,0.45)', true)] })] });
+    // gradient-descent trail ending in a ball
+    const trail = []; let u = -0.85, v = 0.75;
+    for (let i = 0; i < 14; i++) { const [x, y] = pr(u, v); trail.push(circle(x, y - 6, 3.5 + i * 0.25, 14)); const e = 1e-3, gu = (hgt(u + e, v) - hgt(u - e, v)) / (2 * e), gv = (hgt(u, v + e) - hgt(u, v - e)) / (2 * e); u -= 0.09 * gu + 0.025; v -= 0.09 * gv + 0.02; }
+    const [bx, by] = pr(u, v);
+    P.push({ d: 0.7, layers: [L(trail, 60, null), L(circle(bx, by - 22, 20), 236, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] })] });
+    // small network
+    const cols = [[170, 3], [260, 5], [350, 3]], nodes = [], edges = [];
+    cols.forEach(([x, n], ci) => { const col = []; for (let i = 0; i < n; i++) col.push([x, 230 + (i - (n - 1) / 2) * 46]); nodes.push(col); });
+    for (let c = 0; c < 2; c++) for (const a of nodes[c]) for (const b of nodes[c + 1]) edges.push([a, b]);
+    P.push({ d: 0.8, layers: [L(nodes.flat().map(([x, y]) => circle(x, y, 13)), 226, { rad: [0.3, 0.3], r: 1, a: [0.05, 0.85] }, { lines: [lines(edges, 0.8, 'rgba(30,28,26,0.35)', true)] })] });
+    // latent clusters
+    const r = rng(5), cl = [[[760, 190], 60], [[860, 290], 46], [[720, 320], 40]];
+    cl.forEach(([[cx, cy], rad], i) => {
+      const dots = []; for (let k = 0; k < 26; k++) { const a = r() * TAU, d = Math.sqrt(r()) * rad; dots.push(circle(cx + d * Math.cos(a), cy + d * Math.sin(a) * 0.8, 3 + r() * 3, 12)); }
+      P.push({ d: 0.6 + 0.1 * i, layers: [L(dots, [70, 140, 190][i], null, { lines: [lines([ellipse(cx, cy, rad + 14, (rad + 14) * 0.8)], 0.8, 'rgba(30,28,26,0.3)', true)] })] });
+    });
+    // noise -> sample strip (diffusion)
+    const tiles = [];
+    for (let i = 0; i < 4; i++) {
+      const x = 120 + i * 92, y = 845, nz = 0.75 - i * 0.24;
+      const lay = [L(rrect(x, y, 72, 72, 10), 232 - i * 4, { ang: 90, a: [nz, nz] })];
+      if (i > 0) lay.push(L(circle(x + 36, y + 32, 16 + i * 2), 120, { rad: [0.4, 0.3], r: 1, a: [0.1, 0.4 + i * 0.12] }, { op: i / 3 }));
+      tiles.push(...lay);
+    }
+    P.push({ d: 0.5, layers: tiles });
+    P.push(banner(bez([150, 760, 300, 700, 420, 800, 560, 760, 700, 720, 820, 800, 960, 740]), 'generative models · diffusion · transformers', 0.6));
+    return { pieces: P, seed: 61, intro: 'converge', outro: 'collapse' };
+  }
+
+  function compCoords() {
+    const P = [];
+    P.push({ d: 0.05, layers: [L(circle(500, 520, 470), null, { rad: [0.5, 0.5], r: 0.5, a: [0.1, 0] })] });
+    const O = [500, 470], Ls = 300, X = [0.866, 0.5], Y = [-0.866, 0.5];
+    const at = (a, b, c) => [O[0] + (X[0] * a + Y[0] * b) * Ls, O[1] + (X[1] * a + Y[1] * b) * Ls - c * Ls];
+    const wallL = [at(0, 0, 0), at(0, 1, 0), at(0, 1, 1), at(0, 0, 1)], wallR = [at(0, 0, 0), at(1, 0, 0), at(1, 0, 1), at(0, 0, 1)], floor = [at(0, 0, 0), at(1, 0, 0), at(1, 1, 0), at(0, 1, 0)];
+    const gl = [], gr = [], gf = [];
+    for (let i = 1; i < 6; i++) { const t = i / 6; gl.push([at(0, t, 0), at(0, t, 1)], [at(0, 0, t), at(0, 1, t)]); gr.push([at(t, 0, 0), at(t, 0, 1)], [at(0, 0, t), at(1, 0, t)]); gf.push([at(t, 0, 0), at(t, 1, 0)], [at(0, t, 0), at(1, t, 0)]); }
+    P.push({ d: 0.15, layers: [L(wallL, 236, { ang: 0, a: [0.0, 0.42] }, { lines: [lines(gl, 0.8, 'rgba(30,28,26,0.28)')] })] });
+    P.push({ d: 0.2, layers: [L(wallR, 222, { ang: 180, a: [0.0, 0.5] }, { lines: [lines(gr, 0.8, 'rgba(30,28,26,0.25)')] })] });
+    P.push({ d: 0.25, layers: [L(floor, 196, { ang: 90, a: [0.45, 0.05] }, { lines: [lines(gf, 0.8, 'rgba(30,28,26,0.25)')] })] });
+    // axes from the front corner
+    const C = at(0, 0, 0), ax = [[C, at(1.25, 0, 0), 'x'], [C, at(0, 1.25, 0), 'y'], [C, at(0, 0, 1.25), 'z']];
+    ax.forEach(([a, b, nm], i) => P.push({ d: 0.85, layers: [L(arrow(a[0], a[1], b[0], b[1], 18), 40, null, { lines: [lines([[a, b]], 1.6, 'rgba(30,28,26,0.85)', true)], text: label(b[0] + (i === 2 ? 20 : i === 0 ? 10 : -10), b[1] + (i === 2 ? 4 : 24), nm) })] }));
+    P.push({ d: 0.9, layers: [L(circle(C[0], C[1], 7), 40, null)] });
+    // gaussian splats
+    const r = rng(9), spl = [];
+    for (let k = 0; k < 16; k++) { const a = r() * TAU, d = Math.sqrt(r()) * 85; spl.push([520 + d * Math.cos(a), 560 + d * Math.sin(a) * 1.15, 22 + r() * 34, 9 + r() * 13, r() * Math.PI, 150 + r() * 95]); }
+    spl.sort((a, b) => a[1] - b[1]);
+    for (let g = 0; g < 3; g++) P.push({ d: 0.55 + 0.1 * g, layers: spl.filter((_, k) => k % 3 === g).map(([x, y, rx, ry, rot, tone]) => L(ellipse(x, y, rx, ry, rot), tone, { rad: [0.4, 0.35], r: 0.8, a: [0.0, 0.7] }, { op: 0.92 })) });
+    // camera frustum looking at the splats
+    const cam = [850, 230], near = [[700, 400], [760, 460], [690, 520], [630, 455]];
+    P.push({ d: 0.8, layers: [L(near, null, null, { lines: [lines([[cam, near[0]], [cam, near[1]], [cam, near[2]], [cam, near[3]], near.concat([near[0]])], 1, 'rgba(30,28,26,0.5)', true)] }), L(rrect(820, 195, 64, 46, 8), 64, { ang: 90, a: [0.2, 0.8] }), L(circle(852, 218, 15), 200, { rad: [0.35, 0.3], r: 1, a: [0, 0.8] })] });
+    // floating point with projection lines
+    const p3 = at(0.25, 0.3, 0.65), pf = at(0.25, 0.3, 0);
+    P.push({ d: 0.7, layers: [L(circle(p3[0], p3[1], 15), 236, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] }, { lines: [lines([[p3, pf]], 1, 'rgba(30,28,26,0.45)', true)] }), L(ellipse(pf[0], pf[1], 12, 6), 60, null)] });
+    P.push(banner(bez([160, 880, 300, 820, 440, 900, 580, 870, 700, 840, 820, 900, 960, 850]), 'neural fields · parametric heads · 3D Gaussians', 0.6));
+    return { pieces: P, seed: 71, intro: 'converge', outro: 'collapse' };
+  }
+
+  function compMachines() {
+    const P = [];
+    P.push({ d: 0.05, layers: [L(circle(520, 520, 470), null, { rad: [0.5, 0.5], r: 0.5, a: [0.1, 0] })] });
+    // CPU chip with pins and traces
+    const cx0 = 190, cy0 = 150, cs = 210, pins = [], traces = [], pads = [];
+    for (let i = 0; i < 8; i++) {
+      const o = cx0 + 22 + i * ((cs - 44) / 7);
+      pins.push(rrect(o - 5, cy0 - 18, 10, 18, 2), rrect(o - 5, cy0 + cs, 10, 18, 2));
+      pins.push(rrect(cx0 - 18, cy0 + 22 + i * ((cs - 44) / 7) - 5, 18, 10, 2), rrect(cx0 + cs, cy0 + 22 + i * ((cs - 44) / 7) - 5, 18, 10, 2));
+      if (i % 2 === 0) { const y = cy0 + 22 + i * ((cs - 44) / 7), x1 = cx0 + cs + 18; traces.push([[x1, y], [x1 + 40 + i * 6, y], [x1 + 70 + i * 6, y + 30], [x1 + 70 + i * 6, y + 60 + i * 4]]); pads.push(circle(x1 + 70 + i * 6, y + 64 + i * 4, 6, 12)); }
+      if (i % 3 === 1) { const x = cx0 + 22 + i * ((cs - 44) / 7), y1 = cy0 + cs + 18; traces.push([[x, y1], [x, y1 + 40], [x - 30, y1 + 70]]); pads.push(circle(x - 33, y1 + 73, 6, 12)); }
+    }
+    P.push({ d: 0.3, layers: [L(pads, 70, null, { lines: [lines(traces, 1.4, 'rgba(30,28,26,0.5)', true)] })] });
+    const die = [], dl = []; for (let i = 1; i < 6; i++) { const t = cx0 + 55 + i * 17; dl.push([[t, cy0 + 55], [t, cy0 + cs - 55]], [[cx0 + 55, cy0 + 55 + i * 17], [cx0 + cs - 55, cy0 + 55 + i * 17]]); }
+    die.push(L(pins, 150, { ang: 90, a: [0.1, 0.6] }), L(rrect(cx0, cy0, cs, cs, 18), 66, { ang: 45, a: [0.15, 0.85] }), L(rrect(cx0 + 50, cy0 + 50, cs - 100, cs - 100, 8), 214, { ang: 45, a: [0.0, 0.55] }, { lines: [lines(dl, 0.8, 'rgba(30,28,26,0.35)')] }), L(circle(cx0 + 26, cy0 + 26, 6), 120, null));
+    P.push({ d: 0.6, layers: die });
+    // gears
+    P.push({ d: 0.5, layers: [L(gear(215, 700, 86, 12), 160, { ang: 45, a: [0.05, 0.75] }, { cut: [circle(215, 700, 22)], lines: [lines([circle(215, 700, 55)], 1, 'rgba(255,255,255,0.4)')] })] });
+    P.push({ d: 0.65, layers: [L(gear(320, 590, 52, 9, 0.22), 214, { ang: 45, a: [0.0, 0.6] }, { cut: [circle(320, 590, 14)] })] });
+    // robot arm grabbing a soda can
+    const base = [[450, 880], [610, 880], [585, 830], [475, 830]];
+    P.push({ d: 0.3, layers: [L(ellipse(530, 882, 120, 18), 80, { ang: 90, a: [0.2, 0.8] }), L(base, 120, { ang: 0, a: [0.1, 0.75] }), L(ellipse(530, 830, 56, 12), 200, { ang: 90, a: [0.0, 0.5] })] });
+    const J1 = [530, 800], J2 = [450, 580], J3 = [690, 430], W = [780, 470];
+    P.push({ d: 0.45, layers: [L(capsule(J1[0], J1[1], J2[0], J2[1], 54), 226, { ang: 160, a: [0.02, 0.6] }, { lines: [lines([[[J1[0] - 6, J1[1] - 18], [J2[0] + 10, J2[1] + 20]]], 0.9, 'rgba(255,255,255,0.6)')] }), L(circle(J1[0], J1[1], 36), 90, { rad: [0.35, 0.3], r: 1, a: [0.1, 0.85] })] });
+    P.push({ d: 0.6, layers: [L(capsule(J2[0], J2[1], J3[0], J3[1], 44), 232, { ang: 90, a: [0.02, 0.6] }), L(circle(J2[0], J2[1], 32), 80, { rad: [0.35, 0.3], r: 1, a: [0.1, 0.85] })] });
+    const can = { x: 740, y: 560, w: 80, h: 150 };
+    P.push({ d: 0.7, layers: [
+      L(rrect(can.x, can.y, can.w / 2 + 1, can.h, 6), 212, { ang: 180, a: [0.05, 0.7] }),
+      L(rrect(can.x + can.w / 2, can.y, can.w / 2, can.h, 6), 212, { ang: 0, a: [0.05, 0.75] }),
+      L(rrect(can.x, can.y + 50, can.w, 44, 2), 120, { ang: 0, a: [0.1, 0.6] }, { lines: [lines([bez([can.x, can.y + 80, can.x + 25, can.y + 56, can.x + 55, can.y + 96, can.x + can.w, can.y + 64])], 1.2, 'rgba(255,255,255,0.7)')] }),
+      L(ellipse(can.x + can.w / 2, can.y, can.w / 2, 10), 236, { ang: 90, a: [0.3, 0.05] }, { lines: [lines([ellipse(can.x + can.w / 2, can.y, can.w / 2 - 8, 6)], 0.8, 'rgba(30,28,26,0.4)')] }),
+    ] });
+    P.push({ d: 0.75, layers: [
+      L(capsule(J3[0], J3[1], W[0], W[1], 30), 226, { ang: 90, a: [0.02, 0.6] }), L(circle(J3[0], J3[1], 24), 70, { rad: [0.35, 0.3], r: 1, a: [0.1, 0.85] }),
+      L(rrect(718, 482, 124, 22, 8), 100, { ang: 90, a: [0.1, 0.7] }),
+      L(rrect(722, 500, 14, 100, 6), 140, { ang: 0, a: [0.1, 0.7] }), L(rrect(824, 500, 14, 100, 6), 140, { ang: 0, a: [0.1, 0.7] }),
+      L(circle(W[0], W[1], 15), 90, { rad: [0.35, 0.3], r: 1, a: [0.1, 0.8] }),
+    ] });
+    // radar dish + waves
+    P.push({ d: 0.85, layers: [L(arc(860, 200, 46, 46, 0.2 * Math.PI, 1.2 * Math.PI, 40).concat([[860, 200]]), 210, { ang: 45, a: [0.0, 0.7] }), L(capsule(860, 200, 860, 255, 8), 80, null), L(ellipse(860, 258, 30, 8), 90, null), L(arc(860, 200, 120, 120, -1.6, -0.4, 30), null, null, { lines: [lines([arc(845, 185, 80, 80, -2.6, -2.0, 30), arc(845, 185, 115, 115, -2.55, -2.05, 30), arc(845, 185, 150, 150, -2.5, -2.1, 30)], 1.1, 'rgba(30,28,26,0.45)', true)] })] });
+    P.push(banner(bez([120, 940, 260, 900, 400, 960, 560, 930, 700, 900, 820, 950, 960, 900]), 'perception · keypoints · robotics', 0.55));
+    return { pieces: P, seed: 83, intro: 'bloom', outro: 'scatter' };
+  }
+
   function makeSparkles(seed, n = 70) {
     const r = rng(seed), S = [];
     for (let i = 0; i < n; i++) {
@@ -322,6 +456,7 @@
       if (l.cut) l.cutPath = toPath(l.cut);
       all.push(...l.polys);
       if (l.lines) for (const ln of l.lines) { ln.path = toPath(ln.pls, false); if (ln.noclip) all.push(...ln.pls); }
+      if (l.text) { const z = l.text.size; all.push(l.text.line.map(([x, y]) => [x, y - z]), l.text.line.map(([x, y]) => [x, y + z])); }
       if (l.dots) for (const d of l.dots) all.push([[d[0] - d[2], d[1] - d[2]], [d[0] + d[2], d[1] + d[2]]]);
     }
     const b = bboxOf(all);
@@ -404,7 +539,7 @@
   }
 
   // ---------- setup ----------
-  const comps = [compAbout(), compResearch(), compCode(), compMisc()];
+  const comps = [compAbout(), compLearning(), compResearch(), compCoords(), compMachines(), compCode(), compMisc()];
   comps.forEach((c, i) => {
     const r = rng(c.seed);
     c.sparkles = makeSparkles(c.seed * 7 + 1);
@@ -458,13 +593,15 @@
   // Transitions: the outgoing composition drifts up (and scatters / collapses) while the next one
   // rises from below and assembles; both stay visible for most of the window.
   function states() {
-    const focus = scrollY + H * 0.5, T = H * 0.8, n = comps.length;
+    const focus = scrollY + H * 0.5, n = comps.length;
+    const hgt = j => sections[j] ? sections[j].bottom - sections[j].top : H;
+    const Tb = j => Math.min(H * 0.8, 0.5 * Math.min(hgt(j), hgt(j + 1)));
     const st = [];
     const loadP = reduceMotion ? 1 : ease(clamp((performance.now() - t0 - 150) / 1700));
     for (let i = 0; i < n; i++) {
       const sec = sections[i] || { top: 0, bottom: 1 };
-      const inP = i === 0 ? loadP : clamp((focus - (sections[i - 1].bottom - T)) / (2 * T));
-      const outP = i === n - 1 ? 0 : clamp((focus - (sec.bottom - T)) / (2 * T));
+      const inP = i === 0 ? loadP : clamp((focus - (sections[i - 1].bottom - Tb(i - 1))) / (2 * Tb(i - 1)));
+      const outP = i === n - 1 ? 0 : clamp((focus - (sec.bottom - Tb(i))) / (2 * Tb(i)));
       const c = comps[i];
       let scatter = 0, collapse = 0;
       const ein = 1 - ease(inP), eout = ease(outP);
