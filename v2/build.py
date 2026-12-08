@@ -21,6 +21,11 @@ EXTRA = {
     "AIR-Nets": ("3DV 2021", [("Code", "https://github.com/SimonGiebenhain/AIR-Nets")]),
     "Radar Ghost": ("RA-L 2021", []),
 }
+THEMES = {  # P parametric models, R neural rendering, G generative, D capture & data, S 3D shape learning
+    "Video Diffusion Avatars": "G,R", "Pix2NPHM": "P,S", "FlexAvatar": "P,G,R", "Pixel3DMM": "P,S",
+    "BecomingLit": "R,D", "NPGA": "P,R", "GGHead": "R,G", "MonoNPHM": "P,R", "DiffusionAvatars": "P,R,G",
+    "NeRSemble": "R,D", "Learning Neural Parametric": "P,D,S", "Neural Puppeteer": "R,S", "AIR-Nets": "S", "Radar Ghost": "S",
+}
 TITLE_FIX = {"NPGA: Neural Parametric Gaussian Avata": "NPGA: Neural Parametric Gaussian Avatars",
              "Gghead: Fast and generalizable 3d gaussian heads": "GGHead: Fast and Generalizable 3D Gaussian Heads"}
 TYPO = {"hypbrid": "hybrid", "geonmetric": "geometric", "Monoculuar": "Monocular", "geomery": "geometry",
@@ -49,10 +54,11 @@ def pub_html(p):
     src = f"../images/pubpic/{img}"
     media = (f'<video muted loop playsinline preload="none" data-src="{src}"></video>' if img.endswith(".mp4")
              else f'<img src="{src}" alt="" loading="lazy">')
+    themes = next((v for k, v in THEMES.items() if title.startswith(k)), "")
     v = f'<div class="venue">{venue}</div>' if venue else '<div class="venue tbd">[venue]</div>'
     lk = "".join(f'<a class="btn" href="{u}">{t}</a>' for t, u in links)
     return f"""
-      <article class="pub">
+      <article class="pub" data-themes="{themes}">
         <div class="media">{media}</div>
         <div>
           {v}
@@ -96,11 +102,17 @@ def zones(pubs):
 
 
 tpl = (ROOT / "v2/template.html").read_text()
-m = re.search(r'(<canvas class="orn divider" data-orn="divider"></canvas>\s*<div class="sec-head"><canvas class="orn emblem" data-orn="dome">.*?</div>)', tpl, re.S)
+m = re.search(r'(<div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Research">.*?</div>)', tpl, re.S)
 HEAD = m.group(1)
 tpl = tpl.replace(HEAD, "", 1)
 out = (tpl.replace("{{PUBS}}", zones(pubs))
           .replace("{{REPOS}}", repo_html)
           .replace("{{TOTAL_STARS}}", f"{total:,}"))
 (ROOT / "v2/index.html").write_text(out)
+# level-2 prototype page: same content, theme streams + bubble layout
+l2 = (out.replace("<body>", "<body class=\"l2\">")
+         .replace('<script src="art.js"></script>', '<script>window.ART_CONFIG = { cx: 0.84, wScale: 0.36, hScale: 0.85 };</script>\n  <script src="art.js"></script>\n  <script src="streams.js"></script>')
+         .replace('<canvas id="art-fg"', '<canvas id="streams" aria-hidden="true"></canvas>\n  <canvas id="art-fg"')
+         .replace("<title>Simon Giebenhain</title>", "<title>Simon Giebenhain (level 2)</title>"))
+(ROOT / "v2/level2.html").write_text(l2)
 print("wrote v2/index.html,", len(pubs), "pubs,", total, "stars")

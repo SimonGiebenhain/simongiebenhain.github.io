@@ -29,6 +29,7 @@
 
   <main>
     <section class="sec" id="about" data-comp="0">
+      <div class="card about-card">
       <div class="hero">
         <img src="../images/profile_web.jpg" alt="Simon Giebenhain">
         <div>
@@ -43,7 +44,6 @@
         <p>Previously, I received my master's degree at the University of Konstanz under the supervision of Prof. Bastian Goldlücke.</p>
         <p class="note">I will enter the job market soon and am starting to look for research scientist positions or interesting start-ups.</p>
       </div>
-      <canvas class="orn divider" data-orn="divider" style="margin-top:26px"></canvas>
       <div class="links">
         <a href="mailto:simon.giebenhain@tum.de">Email</a>
         <a href="../docs/cv_simon_giebenhain.pdf">CV</a>
@@ -52,22 +52,20 @@
         <a href="https://www.linkedin.com/in/simon-giebenhain-14a497285/">LinkedIn</a>
         <a href="https://twitter.com/SGiebenhain">X / Twitter</a>
       </div>
+      </div>
     </section>
 
     <section class="sec" id="research">
-      <canvas class="orn divider" data-orn="divider"></canvas>
-      <div class="sec-head"><canvas class="orn emblem" data-orn="dome"></canvas><h2>Research</h2></div>
+      <div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Research"></canvas><h2 class="sr">Research</h2></div>
       {{PUBS}}
     </section>
 
     <section class="sec" id="code" data-comp="2">
-      <canvas class="orn divider" data-orn="divider"></canvas>
-      <div class="sec-head"><canvas class="orn emblem" data-orn="cube"></canvas><h2>Code &amp; Data</h2></div>
-      <p>Most projects come with open code; together the repositories have <b>{{TOTAL_STARS}}</b> GitHub stars.</p>
+      <div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Code & Data"></canvas><h2 class="sr">Code &amp; Data</h2></div>
+      <p class="card pad">Most projects come with open code; together the repositories have <b>{{TOTAL_STARS}}</b> GitHub stars. <span class="small">Star counts refresh live from GitHub.</span></p>
       <div class="repos">{{REPOS}}</div>
-      <p class="small">Star counts are refreshed live from GitHub when available.</p>
 
-      <h3>Datasets</h3><canvas class="orn rule" data-orn="rule"></canvas>
+      <h3 class="card tag">Datasets</h3>
       <div class="data">
         <div class="dataset">
           <h4>NPHM dataset</h4>
@@ -92,31 +90,23 @@
     </section>
 
     <section class="sec" id="misc" data-comp="3">
-      <canvas class="orn divider" data-orn="divider"></canvas>
-      <div class="sec-head"><canvas class="orn emblem" data-orn="moon"></canvas><h2>Miscellanea</h2></div>
+      <div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Miscellanea"></canvas><h2 class="sr">Miscellanea</h2></div>
 
-      <h3>Teaching</h3><canvas class="orn rule" data-orn="rule"></canvas>
-      <ul class="list">
+      <div class="card pad block"><h3>Teaching</h3><canvas class="orn rule" data-orn="rule"></canvas><ul class="list">
         <li><span class="when">[term]</span><span class="ph">[course / role — to be filled]</span></li>
         <li><span class="when">[term]</span><span class="ph">[course / role — to be filled]</span></li>
-      </ul>
-
-      <h3>Talks</h3><canvas class="orn rule" data-orn="rule"></canvas>
-      <ul class="list">
+      </ul></div>
+      <div class="card pad block"><h3>Talks</h3><canvas class="orn rule" data-orn="rule"></canvas><ul class="list">
         <li><span class="when">[date]</span><span class="ph">[title — venue / host, to be filled]</span></li>
         <li><span class="when">[date]</span><span class="ph">[title — venue / host, to be filled]</span></li>
-      </ul>
-
-      <h3>Academic service</h3><canvas class="orn rule" data-orn="rule"></canvas>
-      <p>Reviewer for</p>
+      </ul></div>
+      <div class="card pad block"><h3>Academic service</h3><canvas class="orn rule" data-orn="rule"></canvas><p>Reviewer for</p>
       <div class="chips">
         <span class="chip star">CVPR <small>· Outstanding Reviewer [year]</small></span>
         <span class="chip">ICCV</span><span class="chip">ECCV</span><span class="chip">ICLR</span><span class="chip">NeurIPS</span>
         <span class="chip">SIGGRAPH</span><span class="chip">SIGGRAPH Asia</span><span class="chip">Eurographics</span>
-      </div>
-
-      <h3>Hobbies</h3><canvas class="orn rule" data-orn="rule"></canvas>
-      <p class="ph">[A few lines about what you do away from the GPU — to be filled.]</p>
+      </div></div>
+      <div class="card pad block"><h3>Hobbies</h3><canvas class="orn rule" data-orn="rule"></canvas><p class="ph">[A few lines about what you do away from the GPU — to be filled.]</p></div>
     </section>
   </main>
 

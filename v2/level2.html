@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Simon Giebenhain (level 2)</title>
+  <meta name="description" content="Simon Giebenhain — PhD student at TUM (Niessnerlab): virtual avatars, generative models, dynamic 3D scene representations.">
+  <link rel="icon" href="../images/favicon.ico">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="l2">
+  <canvas id="art" aria-hidden="true"></canvas>
+  <div class="veil"></div>
+  <div class="grain"></div>
+  <canvas id="streams" aria-hidden="true"></canvas>
+  <canvas id="art-fg" aria-hidden="true"></canvas>
+
+  <header class="topbar">
+    <a class="brand" href="#about">Simon Gieben<em>ha</em>in</a>
+    <nav class="tabs">
+      <a href="#about">About</a>
+      <a href="#research">Research</a>
+      <a href="#code">Code &amp; Data</a>
+      <a href="#misc">Miscellanea</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="sec" id="about" data-comp="0">
+      <div class="card about-card">
+      <div class="hero">
+        <img src="../images/profile_web.jpg" alt="Simon Giebenhain">
+        <div>
+          <h1>Simon Gieben<em>ha</em>in</h1>
+          <p class="role">PhD student · Technical University of Munich · <a href="https://niessnerlab.org">Niessnerlab</a></p>
+        </div>
+      </div>
+      <div class="bio">
+        <p>My general areas of interest are machine learning and computer vision. More specifically, I am highly interested in
+          virtual avatars, generative models and dynamic scene representations. I am on the search for the right amount of
+          domain-specific inductive biases in heavily data-driven, transformer-based solutions.</p>
+        <p>Previously, I received my master's degree at the University of Konstanz under the supervision of Prof. Bastian Goldlücke.</p>
+        <p class="note">I will enter the job market soon and am starting to look for research scientist positions or interesting start-ups.</p>
+      </div>
+      <div class="links">
+        <a href="mailto:simon.giebenhain@tum.de">Email</a>
+        <a href="../docs/cv_simon_giebenhain.pdf">CV</a>
+        <a href="https://scholar.google.com/citations?&user=nhRzTtEAAAAJ">Google Scholar</a>
+        <a href="https://github.com/SimonGiebenhain">GitHub</a>
+        <a href="https://www.linkedin.com/in/simon-giebenhain-14a497285/">LinkedIn</a>
+        <a href="https://twitter.com/SGiebenhain">X / Twitter</a>
+      </div>
+      </div>
+    </section>
+
+    <section class="sec" id="research">
+      
+      <div class="zone" data-comp><div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Research"></canvas><h2 class="sr">Research</h2></div>
+      <article class="pub" data-themes="G,R">
+        <div class="media"><video muted loop playsinline preload="none" data-src="../images/pubpic/vda.mp4"></video></div>
+        <div>
+          <div class="venue">Preprint 2026</div>
+          <h4>Video Diffusion Avatars: Taming Video Diffusion Models into Controllable 3D Avatars</h4>
+          <p class="authors"><b>Simon Giebenhain</b>, Tobias Kirschstein, Liam Schoneveld, Davide Davoli, Zhe Chen, Matthias Nießner</p>
+          <p class="desc">Can video diffusion models (VDMs) replace 3D avatars? Video Diffusion Avatars (VDA) creates photo-realistic avatars from a single image, with full control over camera viewpoint, facial expressions and upper-body pose. Unlike prevailing 3D avatar methods, which commonly rely on 3DGS/NeRF, our VDM-rendering produces physically plausible dynamics of hair and earrings, as well as complex light interactions like shadows, reflections and refractions.</p>
+          <div class="plinks"><a class="btn" href="https://simongiebenhain.github.io/video-diffusion-avatars/">Project Page</a><a class="btn" href="https://arxiv.org/abs/2610.23772">arXiv</a><a class="btn" href="https://github.com/SimonGiebenhain/video-diffusion-avatars/">Code</a><a class="btn" href="https://youtu.be/llai-LGR6DI">Video</a></div>
+        </div>
+      </article>
+      <article class="pub" data-themes="P,S">
+        <div class="media"><img src="../images/pubpic/website_pix2nphm2.webp" alt="" loading="lazy"></div>
+        <div>
+          <div class="venue tbd">[venue]</div>
+          <h4>Pix2NPHM: Learning to Regress NPHM Reconstructions From a Single Image</h4>
+          <p class="authors"><b>Simon Giebenhain</b>, Tobias Kirschstein, Liam Schoneveld, Davide Davoli, Zhe Chen, Matthias Nießner</p>
+          <p class="desc">Modern, data-driven approach to single-image 3D face reconstruction using ViT networks, pixel-aligned geometric pretraining and large scale mixed-2D-3D training.</p>
+          <div class="plinks"><a class="btn" href="https://simongiebenhain.github.io/Pix2NPHM/">Project Page</a><a class="btn" href="https://github.com/SimonGiebenhain/Pix2NPHM">Code</a></div>
+        </div>
+      </article>
+      <article class="pub" data-themes="P,G,R">
+        <div class="media"><img src="../images/pubpic/website_flexavatar2.webp" alt="" loading="lazy"></div>
+        <div>
+          <div class="venue">CVPR 2026</div>
+          <h4>FlexAvatar: Learning Complete 3D Head Avatars with Partial Supervision</h4>
+          <p class="authors">Tobias Kirschstein, <b>Simon Giebenhain</b>, Matthias Nießner</p>
+          <p class="desc">Single-image 3DGS-based avatar prediction. Gaussian parameters are predicted in canonical space using a transformer, animation is learned using cross attention to Pixel3DMM estimated FLAME expression codes.</p>
+          <div class="plinks"><a class="btn" href="https://tobias-kirschstein.github.io/flexavatar/">Project Page</a><a class="btn" href="https://github.com/tobias-kirschstein/flexavatar">Code</a></div>
+        </div>
+      </article>
+      <article class="pub" data-themes="P,S">
+        <div class="media"><img src="../images/pubpic/website_pixel3dmm2.webp" alt="" loading="lazy"></div>
+        <div>
+          <div class="venue tbd">[venue]</div>
+          <h4>Pixel3DMM: Versatile Screen-Space Priors for Single-Image 3D Face Reconstruction</h4>
+          <p class="authors"><b>Simon Giebenhain</b>, Tobias Kirschstein, Martin Rünz, Lourdes Agapito, Matthias Nießner</p>
+          <p class="desc">3DMM tracking using ViT predictions for pixel-aligned geometric cues, i.e. uv-coordinates and surface normals. Extreme generalization due to DINOv2 backbone.</p>
+          <div class="plinks"><a class="btn" href="https://simongiebenhain.github.io/pixel3dmm/">Project Page</a><a class="btn" href="https://github.com/SimonGiebenhain/pixel3dmm">Code</a></div>
+        </div>
+      </article></div><div class="zone" data-comp>
+      <article class="pub" data-themes="R,D">
+        <div class="media"><img src="../images/pubpic/website_becominglit2.webp" alt="" loading="lazy"></div>
+        <div>
+          <div class="venue">NeurIPS 2025</div>
+          <h4>BecomingLit: Relightable Gaussian Avatars with Hybrid Neural Shading</h4>
+          <p class="authors">Jonathan Schmidt, <b>Simon Giebenhain</b>, Matthias Nießner</p>
+          <p class="desc">Highest-quality publicly-available light stage data, and method to create relightable Gaussian avatars using a hybrid between classical-CG and learned shading.</p>
+          <div class="plinks"><a class="btn" href="https://jonathsch.github.io/becominglit">Project Page</a><a class="btn" href="https://github.com/jonathsch/becominglit">Code</a></div>
+        </div>
+      </article>
+      <article class="pub" data-themes="P,R">
+        <div class="media"><img src="../images/pubpic/website_npga2.webp" alt="" loading="lazy"></div>
+        <div>
+          <div class="venue">SIGGRAPH Asia 2024</div>
+          <h4>NPGA: Neural Parametric Gaussian Avatars</h4>
+          <p class="authors"><b>Simon Giebenhain</b>, Tobias Kirschstein, Martin Rünz, Lourdes Agapito, Matthias Nießner</p>
+          <p class="desc">High-quality, photo-realistic 3DGS-based avatars from multi-view video recordings, using MonoNPHM instead of FLAME.</p>
+          <div class="plinks"><a class="btn" href="https://simongiebenhain.github.io/NPGA/">Project Page</a></div>
+        </div>
+      </article>
+      <article class="pub" data-themes="R,G">
+        <div class="media"><img src="../images/pubpic/website_gghead2.webp" alt="" loading="lazy"></div>
+        <div>
+          <div class="venue">SIGGRAPH Asia 2024</div>
+          <h4>GGHead: Fast and Generalizable 3D Gaussian Heads</h4>
+          <p class="authors">Tobias Kirschstein, <b>Simon Giebenhain</b>, Jiapeng Tang, Markos Georgopoulos, Matthias Nießner</p>
+          <p class="desc">EG3D-style GAN to predict 3DGS-parameters in UV-space, learned purely from 2D image collections with camera annotations</p>
+          <div class="plinks"><a class="btn" href="https://tobias-kirschstein.github.io/gghead/">Project Page</a><a class="btn" href="https://github.com/tobias-kirschstein/gghead">Code</a></div>
+        </div>
+      </article></div><div class="zone" data-comp>
+      <article class="pub" data-themes="P,R">
+        <div class="media"><video muted loop playsinline preload="none" data-src="../images/pubpic/MonoNPHM.mp4"></video></div>
+        <div>
+          <div class="venue">CVPR 2024 · Highlight</div>
+          <h4>MonoNPHM: Dynamic Head Reconstruction from Monocular Videos</h4>
+          <p class="authors"><b>Simon Giebenhain</b>, Tobias Kirschstein, Markos Georgopoulos, Martin Rünz, Lourdes Agapito, Matthias Nießner</p>
+          <p class="desc">MonoNPHM is a neural parametric head model that disentangles geometry, appearance and facial expression into three separate latent spaces. Using MonoNPHM as a prior, we tackle the task of dynamic 3D head reconstruction from monocular RGB videos, using inverse, SDF-based, volumetric rendering.</p>
+          <div class="plinks"><a class="btn" href="https://simongiebenhain.github.io/MonoNPHM/">Project Page</a><a class="btn" href="https://github.com/SimonGiebenhain/MonoNPHM">Code</a></div>
+        </div>
+      </article>
+      <article class="pub" data-themes="P,R,G">
+        <div class="media"><video muted loop playsinline preload="none" data-src="../images/pubpic/DiffusionAvatars.mp4"></video></div>
+        <div>
+          <div class="venue">CVPR 2024</div>
+          <h4>DiffusionAvatars: Deferred Diffusion for High-fidelity 3D Head Avatars</h4>
+          <p class="authors">Tobias Kirschstein, <b>Simon Giebenhain</b>, Matthias Nießner</p>
+          <p class="desc">DiffusionAvatar uses diffusion-based, deferred neural rendering to translate geometric cues from an underlying neural parametric head model (NPHM) to photo-realistic renderings. The underlying NPHM provides accurate control over facial expressions, while the deferred neural rendering leverages the 2D prior of StableDiffusion, in order to generate compelling images.</p>
+          <div class="plinks"><a class="btn" href="https://tobias-kirschstein.github.io/diffusion-avatars/">Project Page</a><a class="btn" href="https://github.com/tobias-kirschstein/diffusion-avatars">Code</a></div>
+        </div>
+      </article>
+      <article class="pub" data-themes="R,D">
+        <div class="media"><video muted loop playsinline preload="none" data-src="../images/pubpic/nersemble_web.mp4"></video></div>
+        <div>
+          <div class="venue">SIGGRAPH 2023 · ACM TOG</div>
+          <h4>NeRSemble: Multi-view Radiance Field Reconstruction of Human Heads</h4>
+          <p class="authors">Tobias Kirschstein, Shenhan Qian, <b>Simon Giebenhain</b>, Tim Walter, Matthias Nießner</p>
+          <p class="desc">NeRSemble reconstructs high-fidelity dynamic-radiance fields of human heads. We combine a deformation for coarse movements with an ensemble of 3D multi-resolution hash encodings, which act as a form of expression dependent volumetric texture that models fine-grained, expression-dependent details. Additionally we propose a new 16 camera multi-view capture dataset (7.1 MP resolution and 73 frames per second) containing 4700 sequences of more than 220 human subjects.</p>
+          <div class="plinks"><a class="btn" href="https://tobias-kirschstein.github.io/nersemble/">Project Page</a><a class="btn" href="https://github.com/tobias-kirschstein/nersemble">Code</a><a class="btn" href="https://github.com/tobias-kirschstein/nersemble-data">Data</a></div>
+        </div>
+      </article>
+      <article class="pub" data-themes="P,D,S">
+        <div class="media"><video muted loop playsinline preload="none" data-src="../images/pubpic/nphm.mp4"></video></div>
+        <div>
+          <div class="venue">CVPR 2023</div>
+          <h4>Learning Neural Parametric Head Models</h4>
+          <p class="authors"><b>Simon Giebenhain</b>, Tobias Kirschstein, Markos Georgopoulos, Martin Rünz, Lourdes Agapito, Matthias Nießner</p>
+          <p class="desc">NPHM is a field-based Neural parametric model for human heads, that represents identity geometry implicitly in a canonical space and models expressions as forward deformations. The SDF in canonical field is represented as an ensemble of local MLPs centered around facial anchor points. To train our model we capture a large dataset of complete head geometry containing over 250 people in 23 expressions each using high quality structured light scanners.</p>
+          <div class="plinks"><a class="btn" href="https://simongiebenhain.github.io/NPHM/">Project Page</a><a class="btn" href="https://github.com/SimonGiebenhain/NPHM">Code + Data</a></div>
+        </div>
+      </article></div><div class="zone" data-comp>
+      <article class="pub" data-themes="R,S">
+        <div class="media"><video muted loop playsinline preload="none" data-src="../images/pubpic/nepu.mp4"></video></div>
+        <div>
+          <div class="venue">ACCV 2022</div>
+          <h4>Neural Puppeteer: Keypoint-Based Neural Rendering of Dynamic Shapes</h4>
+          <p class="authors"><b>Simon Giebenhain*</b>, Urs Waldmann*, Ole Johannsen, and Bastian Goldluecke</p>
+          <p class="desc">In Neural Puppeteer (NePu) we explore single-evaluation-per-pixel neural rendering for dynamic objects. In particular we learn a latent space that relates the 3D pose of an object with multiple renderable properties, such as occupancy masks, color and depth. The fast rendering speed allows us to tackle 3D keypoint detection by inverse rendering from multi-view silhouettes. Using silhouettes alone, we obtain an appearance and lighting invariant representation, that we can fit to real images, in a zero-shot-synthetic-to-real scenario.</p>
+          <div class="plinks"><a class="btn" href="https://openaccess.thecvf.com/content/ACCV2022/papers/Giebenhain_Neural_Puppeteer_Keypoint-Based_Neural_Rendering_of_Dynamic_Shapes_ACCV_2022_paper.pdf">Paper</a><a class="btn" href="https://urs-waldmann.github.io/NePu/">Project Page</a></div>
+        </div>
+      </article>
+      <article class="pub" data-themes="S">
+        <div class="media"><video muted loop playsinline preload="none" data-src="../images/pubpic/anim.mp4"></video></div>
+        <div>
+          <div class="venue">3DV 2021</div>
+          <h4>AIR-Nets: An Attention-Based Framework for Locally Conditioned Implicit Representations</h4>
+          <p class="authors"><b>Simon Giebenhain</b> and Bastian Goldlücke</p>
+          <p class="desc">AIR-Net is the first encoder-based, grid-free, local and implicit shape representation model. Our network design focuses on conformity with geometric properties like permutation invariance and translation equivariance of the point cloud. Furthermore, our network operates on the k-nearest-neighbor graph, which encodes an effective and efficient inductive bias. Using an expressive decoder, we are able to condition an implicit function on a sparse set of local latent vectors. While this simple latent representation certainly offers exciting avenues for future work, our model already outperforms the previous state-of-the-art.</p>
+          <div class="plinks"><a class="btn" href="https://arxiv.org/abs/2110.11860">Paper</a><a class="btn" href="https://github.com/SimonGiebenhain/AIR-Nets">Code</a></div>
+        </div>
+      </article>
+      <article class="pub" data-themes="S">
+        <div class="media"><img src="../images/pubpic/iros21.webp" alt="" loading="lazy"></div>
+        <div>
+          <div class="venue">RA-L 2021</div>
+          <h4>Radar Ghost Target Detection via Multimodal Transformers</h4>
+          <p class="authors">LeiChen Wang, <b>Simon Giebenhain</b>, Carsten Anklam, Bastian Goldlücke</p>
+          <p class="desc">The safety of autonomous vehicles is heavily dependent on the reliability of its underlying sensor measurements. While radar is often overlooked, its all-day, all-weather and long-range capabilities, as well as, low price render it a promising candidate. In this paper we introduce an attention based sensor-fusion method, to filter out false-positive detections (so called ghost targets) in radar.</p>
+          <div class="plinks"><a class="btn" href="https://ieeexplore.ieee.org/document/9497756">Paper</a></div>
+        </div>
+      </article></div>
+    </section>
+
+    <section class="sec" id="code" data-comp="2">
+      <div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Code & Data"></canvas><h2 class="sr">Code &amp; Data</h2></div>
+      <p class="card pad">Most projects come with open code; together the repositories have <b>2,087</b> GitHub stars. <span class="small">Star counts refresh live from GitHub.</span></p>
+      <div class="repos"><a class="repo" href="https://github.com/SimonGiebenhain/pixel3dmm"><div class="top"><span class="name">Pixel3DMM</span><span class="stars" data-repo="SimonGiebenhain/pixel3dmm">★ 547</span></div><div class="what">Single-image 3D face reconstruction</div></a><a class="repo" href="https://github.com/SimonGiebenhain/NPHM"><div class="top"><span class="name">NPHM</span><span class="stars" data-repo="SimonGiebenhain/NPHM">★ 287</span></div><div class="what">Neural parametric head model + dataset</div></a><a class="repo" href="https://github.com/tobias-kirschstein/nersemble"><div class="top"><span class="name">NeRSemble</span><span class="stars" data-repo="tobias-kirschstein/nersemble">★ 262</span></div><div class="what">Multi-view head radiance fields</div></a><a class="repo" href="https://github.com/tobias-kirschstein/gghead"><div class="top"><span class="name">GGHead</span><span class="stars" data-repo="tobias-kirschstein/gghead">★ 190</span></div><div class="what">3D Gaussian head GAN</div></a><a class="repo" href="https://github.com/SimonGiebenhain/MonoNPHM"><div class="top"><span class="name">MonoNPHM</span><span class="stars" data-repo="SimonGiebenhain/MonoNPHM">★ 190</span></div><div class="what">Monocular dynamic head reconstruction</div></a><a class="repo" href="https://github.com/tobias-kirschstein/diffusion-avatars"><div class="top"><span class="name">DiffusionAvatars</span><span class="stars" data-repo="tobias-kirschstein/diffusion-avatars">★ 179</span></div><div class="what">Deferred diffusion head avatars</div></a><a class="repo" href="https://github.com/tobias-kirschstein/flexavatar"><div class="top"><span class="name">FlexAvatar</span><span class="stars" data-repo="tobias-kirschstein/flexavatar">★ 111</span></div><div class="what">Complete 3D head avatars</div></a><a class="repo" href="https://github.com/tobias-kirschstein/nersemble-data"><div class="top"><span class="name">nersemble-data</span><span class="stars" data-repo="tobias-kirschstein/nersemble-data">★ 101</span></div><div class="what">Download + loading tools for NeRSemble</div></a><a class="repo" href="https://github.com/SimonGiebenhain/video-diffusion-avatars"><div class="top"><span class="name">Video Diffusion Avatars</span><span class="stars" data-repo="SimonGiebenhain/video-diffusion-avatars">★ 73</span></div><div class="what">Controllable avatars from VDMs</div></a><a class="repo" href="https://github.com/SimonGiebenhain/Pix2NPHM"><div class="top"><span class="name">Pix2NPHM</span><span class="stars" data-repo="SimonGiebenhain/Pix2NPHM">★ 72</span></div><div class="what">Single-image NPHM regression</div></a><a class="repo" href="https://github.com/jonathsch/becominglit"><div class="top"><span class="name">BecomingLit</span><span class="stars" data-repo="jonathsch/becominglit">★ 41</span></div><div class="what">Relightable Gaussian avatars</div></a><a class="repo" href="https://github.com/SimonGiebenhain/AIR-Nets"><div class="top"><span class="name">AIR-Nets</span><span class="stars" data-repo="SimonGiebenhain/AIR-Nets">★ 34</span></div><div class="what">Attention-based implicit shape representation</div></a></div>
+
+      <h3 class="card tag">Datasets</h3>
+      <div class="data">
+        <div class="dataset">
+          <h4>NPHM dataset</h4>
+          <p>Complete, high-quality 3D head geometry captured with structured-light scanners, used to train Neural Parametric Head Models.</p>
+          <ul class="facts"><li><b>255+</b>people</li><li><b>23</b>expressions each</li></ul>
+          <a class="btn" href="https://github.com/SimonGiebenhain/NPHM">Access via GitHub</a>
+        </div>
+        <div class="dataset">
+          <h4>NeRSemble</h4>
+          <p>Multi-view video capture of human heads: 16 synchronised cameras recording dynamic facial performances.</p>
+          <ul class="facts"><li><b>220+</b>subjects</li><li><b>4,700</b>sequences</li><li><b>16</b>cameras · 7.1 MP · 73 fps</li></ul>
+          <a class="btn" href="https://github.com/tobias-kirschstein/nersemble-data">Data</a>
+          <a class="btn" href="https://github.com/tobias-kirschstein/nersemble-benchmark">Benchmark</a>
+        </div>
+        <div class="dataset">
+          <h4>BecomingLit</h4>
+          <p>Light-stage recordings of human heads under controlled illumination, for relightable avatars. <span class="ph">[key numbers to be filled]</span></p>
+          <a class="btn" href="https://jonathsch.github.io/becominglit">Project page</a>
+          <a class="btn" href="https://github.com/jonathsch/becominglit">GitHub</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="misc" data-comp="3">
+      <div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Miscellanea"></canvas><h2 class="sr">Miscellanea</h2></div>
+
+      <div class="card pad block"><h3>Teaching</h3><canvas class="orn rule" data-orn="rule"></canvas><ul class="list">
+        <li><span class="when">[term]</span><span class="ph">[course / role — to be filled]</span></li>
+        <li><span class="when">[term]</span><span class="ph">[course / role — to be filled]</span></li>
+      </ul></div>
+      <div class="card pad block"><h3>Talks</h3><canvas class="orn rule" data-orn="rule"></canvas><ul class="list">
+        <li><span class="when">[date]</span><span class="ph">[title — venue / host, to be filled]</span></li>
+        <li><span class="when">[date]</span><span class="ph">[title — venue / host, to be filled]</span></li>
+      </ul></div>
+      <div class="card pad block"><h3>Academic service</h3><canvas class="orn rule" data-orn="rule"></canvas><p>Reviewer for</p>
+      <div class="chips">
+        <span class="chip star">CVPR <small>· Outstanding Reviewer [year]</small></span>
+        <span class="chip">ICCV</span><span class="chip">ECCV</span><span class="chip">ICLR</span><span class="chip">NeurIPS</span>
+        <span class="chip">SIGGRAPH</span><span class="chip">SIGGRAPH Asia</span><span class="chip">Eurographics</span>
+      </div></div>
+      <div class="card pad block"><h3>Hobbies</h3><canvas class="orn rule" data-orn="rule"></canvas><p class="ph">[A few lines about what you do away from the GPU — to be filled.]</p></div>
+    </section>
+  </main>
+
+  <footer>© 2026 Simon Giebenhain · Illustrations are drawn procedurally in the browser.</footer>
+
+  <script>window.ART_CONFIG = { cx: 0.84, wScale: 0.36, hScale: 0.85 };</script>
+  <script src="art.js"></script>
+  <script src="streams.js"></script>
+  <script>
+    // active tab
+    const tabs = [...document.querySelectorAll('.tabs a')];
+    const secs = tabs.map(a => document.querySelector(a.getAttribute('href')));
+    function markTab() {
+      const y = scrollY + innerHeight * 0.4;
+      let i = 0; secs.forEach((s, k) => { if (s.offsetTop <= y) i = k; });
+      tabs.forEach((a, k) => a.classList.toggle('on', k === i));
+    }
+    addEventListener('scroll', markTab, { passive: true }); markTab();
+    // play videos only while visible
+    const io = new IntersectionObserver(es => es.forEach(e => {
+      const v = e.target;
+      if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
+    }), { rootMargin: '200px' });
+    document.querySelectorAll('video[data-src]').forEach(v => io.observe(v));
+    // live star counts: one search request, cached for a day (falls back to the numbers in the page)
+    (async () => {
+      const els = [...document.querySelectorAll('[data-repo]')];
+      let cache = null;
+      try { cache = JSON.parse(localStorage.getItem('stars') || 'null'); } catch (e) {}
+      if (!cache || Date.now() - cache.t > 864e5) {
+        try {
+          const q = els.map(e => 'repo:' + e.dataset.repo).join('+');
+          const r = await fetch('https://api.github.com/search/repositories?per_page=50&q=' + q);
+          if (r.ok) {
+            const j = await r.json(); cache = { t: Date.now(), s: {} };
+            j.items.forEach(it => cache.s[it.full_name.toLowerCase()] = it.stargazers_count);
+            try { localStorage.setItem('stars', JSON.stringify(cache)); } catch (e) {}
+          }
+        } catch (e) {}
+      }
+      if (cache) els.forEach(e => { const n = cache.s[e.dataset.repo.toLowerCase()]; if (n != null) e.textContent = '★ ' + n.toLocaleString('en'); });
+    })();
+  </script>
+</body>
+</html>

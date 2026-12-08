@@ -158,3 +158,36 @@ canvas.orn.emblem { width: 52px; height: 52px; flex: none; align-self: center; }
   .bio { background: var(--card); border-radius: 14px; padding: 14px 16px 4px; }
   .sec > p, .list { background: var(--card); border-radius: 12px; padding: 6px 10px; }
 }
+
+/* ---------- level 1: art behind everything, text on near-opaque cards ---------- */
+.veil { display: none; }
+:root { --card: rgba(246, 243, 237, 0.955); }
+.sec { padding: 96px 0 40px; min-height: 0; }
+#about.sec { min-height: 92vh; padding-top: 110px; }
+.card { background: var(--card); border: 1px solid var(--rule); border-radius: 18px; box-shadow: 0 16px 40px -28px rgba(30,29,27,0.55); }
+.card.pad { padding: 16px 20px; }
+.about-card { padding: 26px 28px 24px; }
+.about-card .bio, .about-card .hero > div { text-shadow: none; }
+.about-card .bio { background: none; padding: 0; }
+.block { margin: 0 0 18px; }
+.block h3 { margin-top: 4px; }
+.block .list li:last-child { border-bottom: 0; }
+h3.card.tag { display: inline-block; padding: 6px 16px; margin: 34px 0 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+canvas.orn.banner { width: min(520px, 100%); margin: 0 0 18px -20px; }
+.sec-head { margin-bottom: 0; }
+.data .dataset, .repo { background: var(--card); }
+
+/* ---------- level 2 prototype ---------- */
+#streams { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1; pointer-events: none; }
+.themes { display: none; flex-wrap: wrap; gap: 4px 12px; font-size: 11.5px; color: var(--muted); margin: 0 0 4px; }
+.themes i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; border: 1px solid rgba(30,28,26,0.35); }
+html.l2-wide .themes { display: flex; }
+html.l2-wide .sec { width: min(1040px, 100% - 32px); }
+html.l2-wide .about-card { width: 820px; }
+html.l2-wide #research .pub {
+  width: 580px; border-radius: 40px; grid-template-columns: 150px 1fr; gap: 18px;
+  padding: 14px 22px 14px 14px; margin-bottom: 74px; background: rgba(247,244,238,0.985);
+}
+html.l2-wide #research .pub .media { width: 150px; border-radius: 28px; }
+html.l2-wide #research .pub .desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }

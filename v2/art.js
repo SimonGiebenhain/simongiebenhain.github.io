@@ -555,8 +555,9 @@
     W = innerWidth; H = innerHeight; DPR = Math.min(2, devicePixelRatio || 1);
     canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
     const wide = W >= 1000;
-    const S = wide ? Math.min(H * 1.0, W * 0.56) : Math.min(W * 1.15, H * 0.85);
-    layout = { cx: wide ? W * 0.68 : W * 0.5, cy: H * 0.53, k: S / 1000, wide };
+    const AC = window.ART_CONFIG || {};
+    const S = wide ? Math.min(H * (AC.hScale || 1.12), W * (AC.wScale || 0.64)) : Math.min(W * 1.15, H * 0.85);
+    layout = { cx: wide ? W * (AC.cx || 0.64) : W * 0.5, cy: H * 0.53, k: S / 1000, wide };
     document.documentElement.classList.toggle('art-narrow', !wide);
     if (Math.abs(layout.k - bakeK) / (bakeK || 1) > 0.12) {
       bakeK = layout.k * 1.1;
@@ -676,8 +677,22 @@
   }
 
   // ---------- ornaments: dividers, rules and emblems in the page, drawn with the same grain ----------
-  function ornament(kind) {
+  function ornament(kind, cv) {
     const P = [];
+    if (kind === 'banner') {
+      // swallow-tailed heading banner in the style of the keyword ribbons
+      const txt = (cv && cv.dataset.text) || '';
+      const c = bez([150, 118, 330, 88, 500, 140, 670, 104, 760, 92, 820, 112, 850, 118]);
+      const tailL = [[40, 80], [190, 92], [190, 172], [40, 166], [86, 124]];
+      const tailR = [[960, 82], [810, 94], [810, 172], [960, 166], [914, 124]];
+      P.push({ d: 0, layers: [L(tailL, 44, { ang: 0, a: [0.55, 0.25] }, { lines: [lines([[[60, 100], [180, 104]], [[60, 150], [180, 156]]], 0.7, 'rgba(255,255,255,0.25)')] })] });
+      P.push({ d: 0, layers: [L(tailR, 44, { ang: 180, a: [0.55, 0.25] }, { lines: [lines([[[820, 104], [940, 100]], [[820, 156], [940, 150]]], 0.7, 'rgba(255,255,255,0.25)')] })] });
+      P.push({ d: 0, layers: [L([[150, 76], [192, 92], [192, 110]], 24, null), L([[850, 78], [808, 94], [808, 112]], 24, null)] });
+      P.push({ d: 0, layers: [L(ribbon(c, 96, 96, 0.04), 60, { ang: 90, a: [0.15, 0.7] }, {
+        lines: [lines([offsetLine(c, -38), offsetLine(c, 38)], 0.8, 'rgba(255,255,255,0.35)')],
+        text: { line: c, str: txt, size: 84, color: 'rgba(246,243,236,0.96)', spacing: 1.5 } })] });
+      return { P, fw: 1000, fh: 200 };
+    }
     if (kind === 'divider') {
       const cl = []; for (let i = 0; i <= 200; i++) cl.push([i * 5, 30 + 4 * Math.sin((i / 200) * TAU * 1.5)]);
       P.push({ d: 0, layers: [L(ribbon(cl, 0.8, 0.8, 5), 70, { ang: 0, a: [0.6, 0.2] })] });
@@ -703,7 +718,7 @@
   function drawOrnaments() {
     document.querySelectorAll('canvas.orn').forEach(cv => {
       const w = cv.clientWidth; if (!w) return;
-      const { P, fw, fh } = ornament(cv.dataset.orn);
+      const { P, fw, fh } = ornament(cv.dataset.orn, cv);
       const k = w / fw, h = Math.round(fh * k);
       cv.style.height = h + 'px';
       cv.width = Math.round(w * DPR); cv.height = Math.round(h * DPR);
@@ -723,6 +738,8 @@
   computeLayout(); sizeFg(); measure(); drawOrnaments();
   // text on the banners needs the serif loaded before baking
   Promise.race([document.fonts.load('italic 21px "Instrument Serif"'), new Promise(r => setTimeout(r, 1500))])
-    .then(() => requestAnimationFrame(frame));
-  window.__art = { comps, states, layout: () => layout };
+    .then(() => { drawOrnaments(); requestAnimationFrame(frame); });
+  window.__art = { comps, states, layout: () => layout,
+    lib: { L, lines, ribbon, bez, offsetLine, circle, ellipse, arc, crystal, diamond, drop, rrect, prepare, bake, rng, gridSphere, arrow, getDPR: () => DPR } };
+  window.dispatchEvent(new Event('art-ready'));
 })();
