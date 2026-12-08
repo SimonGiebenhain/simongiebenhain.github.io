@@ -8,9 +8,24 @@
   const TAU = Math.PI * 2;
   // phone variants, chosen with ?m=N (prototype switch): 0 strips only, 1 fan-out across the page,
   // 2 art bands between papers, 3 art in the right margin, 4 full-screen opening, 5 = 2 + 4
-  const MOB = +(new URLSearchParams(location.search).get('m') || window.MOBILE_MODE || 0);
-  document.documentElement.classList.add('m' + MOB);
-  const narrowFan = MOB === 1 || MOB === 3;
+  const QS = new URLSearchParams(location.search);
+  const MOB = +(QS.get('m') || window.MOBILE_MODE || 0);
+  const DESK = +(QS.get('d') || window.DESK_MODE || 0);
+  document.documentElement.classList.add('m' + MOB, 'd' + DESK);
+  // phone 6-8 are calmer variants of the margin layout (3)
+  const marginLike = MOB === 3 || MOB >= 6;
+  const narrowFan = MOB === 1 || marginLike;
+  // calmness presets. mot: scatter / collapse / travel / drift, wob: idle wobble + mouse parallax,
+  // keep: share of pieces kept (largest first), spark: sparkles per artwork, alpha: overall strength
+  const DESKP = {
+    0: { mot: 1, wob: 1, keep: 1, spark: 70, alpha: 1 },
+    1: { mot: 0.45, wob: 0.35, keep: 0.75, spark: 30, alpha: 1, cx: 0.78, ws: 0.44, hs: 0.95 },
+    2: { mot: 0.3, wob: 0.25, keep: 0.6, spark: 16, alpha: 0.85, cx: 0.85, ws: 0.34, hs: 0.85 },
+    3: { mot: 0, wob: 0.2, keep: 0.65, spark: 20, alpha: 0.7, cx: 0.78, ws: 0.44, hs: 0.95, fade: true },
+    4: { mot: 0.3, wob: 0.25, keep: 0.75, spark: 24, alpha: 1, cx: 0.81, ws: 0.4, hs: 0.9 },
+  }[DESK] || { mot: 1, wob: 1, keep: 1, spark: 70, alpha: 1 };
+  const PHONEP = MOB >= 6 ? { mot: 0.3, wob: 0.25, keep: 0.7, spark: 20, alpha: MOB === 8 ? 0.75 : 1 } : null;
+  const CALM = () => (layout.wide ? DESKP : PHONEP || DESKP);
   const canvas = document.getElementById('art');
   const ctx = canvas.getContext('2d');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -571,8 +586,15 @@
   const comps = [compAbout(), compLearning(), compResearch(), compCoords(), compMachines(), compCode(), compMisc()];
   comps.forEach((c, i) => {
     const r = rng(c.seed);
-    c.sparkles = makeSparkles(c.seed * 7 + 1, c.fewSparks ? 0 : 70);
+    const P0 = innerWidth >= 1000 ? DESKP : PHONEP || DESKP;
+    c.sparkles = makeSparkles(c.seed * 7 + 1, c.fewSparks ? 0 : P0.spark);
     for (const p of c.pieces) { prepare(p, r); p.ox = c.ox || 0; }
+    if (P0.keep < 1) {   // fewer objects: keep the largest pieces (and ribbons / aura)
+      const area = p => (p.b[2] - p.b[0]) * (p.b[3] - p.b[1]);
+      const rest = c.pieces.filter(p => p.d > 0.05 && !p.rib).sort((x, y) => area(y) - area(x));
+      const keepSet = new Set(rest.slice(0, Math.ceil(rest.length * P0.keep)));
+      c.pieces = c.pieces.filter(p => p.d <= 0.05 || p.rib || keepSet.has(p));
+    }
     for (const p of c.sparkles) { prepare(p, r); p.ox = c.ox || 0; }
     c.baked = false;
     c.index = i;
@@ -587,7 +609,9 @@
     const AC = window.ART_CONFIG || {};
     const S = wide ? Math.min(H * (AC.hScale || 1.12), W * (AC.wScale || 0.64)) : Math.min(W * 1.15, H * 0.85);
     layout = { cx: wide ? W * (AC.cx || 0.64) : W * 0.5, cy: H * 0.53, k: S / 1000, wide };
-    if (!wide && MOB === 3) layout = { cx: W * 0.96, cy: H * 0.5, k: (H * 0.8) / 1000, wide };
+    if (wide && DESKP.cx) layout = { cx: W * DESKP.cx, cy: H * 0.53, k: Math.min(H * DESKP.hs, W * DESKP.ws) / 1000, wide };
+    if (!wide && (MOB === 3 || MOB === 6)) layout = { cx: W * 0.96, cy: H * 0.5, k: (H * 0.8) / 1000, wide };
+    if (!wide && MOB === 7) layout = { cx: W * 0.9, cy: H * 0.5, k: (H * 0.72) / 1000, wide };
     document.documentElement.classList.toggle('art-narrow', !wide);
     if (Math.abs(layout.k - bakeK) / (bakeK || 1) > 0.12) {
       bakeK = layout.k * 1.1;
@@ -680,9 +704,11 @@
         strip = { fan, vis, br };
         ein = 0;
       }
+      const CP = CALM();
       if (c.intro === 'converge') scatter += 0.75 * ein; else if (c.intro === 'bloom') collapse += 0.85 * ein;
       if (c.outro === 'scatter') scatter += 0.9 * eout; else if (c.outro === 'collapse') collapse += 0.8 * eout;
-      const travel = H * 0.62;
+      scatter *= CP.mot; collapse *= CP.mot;
+      const travel = H * (CP.fade ? 0.12 : 0.62 * Math.max(0.35, CP.mot));
       const dy = (i === 0 || strip ? 0 : ein * travel) - eout * travel;
       const dip = (layout.wide ? 0.6 : 0) * Math.sin(Math.PI * outP) * (comps[i + 1] && sections[i + 1] && sections[i + 1].banner ? 1 : 0);
       let alpha = (i === 0 ? smooth(0, 0.6, inP) : smooth(0.0, 0.35, inP)) * (1 - smooth(0.65, 1, outP)) * (1 - dip);
@@ -691,7 +717,7 @@
       if (!layout.wide && MOB === 1) alpha *= strip ? 1 - 0.5 * strip.fan : 0.5;   // faint behind the cards once fanned out
       const span = Math.max(1, sec.bottom - sec.top);
       const drift = clamp((focus - sec.top) / span, -0.5, 1.5) - 0.5;
-      st.push({ scatter, collapse: Math.min(collapse, 1), alpha, drift, dy, strip, active: inP > 0.5 && outP < 0.5 });
+      st.push({ scatter, collapse: Math.min(collapse, 1), alpha: alpha * CP.alpha, drift: drift * CP.mot, dy, strip, active: inP > 0.5 && outP < 0.5 });
     }
     // while a section's strip waits beside its banner, the previous artwork steps back
     st.forEach((s, i) => { if (s.strip && i > 0) st[i - 1].alpha *= 1 - 0.95 * s.strip.vis * (1 - s.strip.fan); });
@@ -799,9 +825,10 @@
     y -= p.d * s.drift * 70;
     if (!reduceMotion) {
       const tt = time * 0.00035 * p.fr + p.ph;
-      x += Math.sin(tt) * 5 * p.d; y += Math.cos(tt * 0.8) * 6 * p.d;
-      rot += Math.sin(tt * 0.6) * 0.012 * p.d;
-      x += mx * 22 * p.d; y += my * 14 * p.d;
+      const wb = CALM().wob;
+      x += Math.sin(tt) * 5 * p.d * wb; y += Math.cos(tt * 0.8) * 6 * p.d * wb;
+      rot += Math.sin(tt * 0.6) * 0.012 * p.d * wb;
+      x += mx * 22 * p.d * wb; y += my * 14 * p.d * wb;
     }
     let a = s.alpha;
     if (isSpark) {

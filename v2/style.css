@@ -226,3 +226,18 @@ html.l2-wide #research .pub .desc { display: -webkit-box; -webkit-line-clamp: 3;
 html.m1.art-narrow { --card: rgba(246, 243, 237, 0.86); }
 html.m3.art-narrow .sec { width: 80vw; margin-left: 3vw; margin-right: auto; }
 html.m4.art-narrow #about.sec, html.m5.art-narrow #about.sec { padding-top: calc(100vh - 40px); }
+
+/* ---- desktop calm variants (?d=N) ---- */
+html.d1:not(.art-narrow) .sec, html.d3:not(.art-narrow) .sec, html.d4:not(.art-narrow) .sec { margin-left: max(16px, calc(50vw - 470px)); }
+html.d2:not(.art-narrow) .sec { margin-left: calc(50vw - 360px); width: min(680px, 100% - 32px); }
+/* d4: the art lives in a framed window on the right, like a picture hung next to the text */
+html.d4:not(.art-narrow) #art-wrap { clip-path: inset(92px 28px 36px calc(50vw + 150px) round 26px); }
+html.d4:not(.art-narrow) #art-wrap::after { content: ''; position: absolute; top: 92px; bottom: 36px; right: 28px; left: calc(50vw + 150px); border: 1px solid rgba(30,28,26,0.18); border-radius: 26px; box-shadow: inset 0 0 60px rgba(240,236,228,0.9); }
+/* ---- phone variants 6-8: more space between boxes, calm margin art ---- */
+html.m6.art-narrow .sec, html.m7.art-narrow .sec { width: 80vw; margin-left: 3vw; margin-right: auto; }
+html.m7.art-narrow .sec { width: 72vw; }
+html.m8.art-narrow .sec { width: 90vw; }
+html.m6.art-narrow .pub, html.m7.art-narrow .pub, html.m8.art-narrow .pub { margin-bottom: 64px; }
+html.m6.art-narrow .card, html.m7.art-narrow .card, html.m8.art-narrow .card,
+html.m6.art-narrow .dataset, html.m7.art-narrow .dataset, html.m8.art-narrow .dataset { margin-bottom: 48px; }
+html.m6.art-narrow .repos, html.m7.art-narrow .repos, html.m8.art-narrow .repos { gap: 22px; }
