@@ -25,7 +25,6 @@ a:hover { text-decoration-color: var(--ink); }
   position: fixed; inset: 0; z-index: 1; pointer-events: none;
   background: linear-gradient(90deg, rgba(244,241,234,0.9) 0%, rgba(244,241,234,0.72) 30%, rgba(244,241,234,0) 47%);
 }
-.art-narrow #art { display: none; }
 .art-narrow .veil { display: none; }
 
 /* paper grain over everything (very light) */
@@ -216,8 +215,7 @@ html.l2-wide #research .pub .desc { display: -webkit-box; -webkit-line-clamp: 3;
 #art-wrap { z-index: 0; }
 #docart-wrap { z-index: 2; }
 #art, #docart { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; display: block; }
-.art-narrow #art-wrap { display: none; }
 
 /* room for the banner landscapes */
-@media (min-width: 1000px) { .sec:not(#about) { padding-top: 190px; } }
-@media (max-width: 999px) { .sec:not(#about) { padding-top: 150px; } }
+@media (min-width: 1000px) { .sec:not(#about) { padding-top: 120px; } }
+@media (max-width: 999px) { .sec:not(#about) { padding-top: 120px; } }

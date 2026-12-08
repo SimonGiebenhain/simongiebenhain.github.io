@@ -180,7 +180,7 @@
   }
 
   function banner(c, str, d) {
-    return { d, layers: [L(ribbon(c, 40, 34, 0.12), 58, { ang: 90, a: [0.2, 0.75] }, {
+    return { d, rib: true, layers: [L(ribbon(c, 40, 34, 0.12), 58, { ang: 90, a: [0.2, 0.75] }, {
       lines: [lines([offsetLine(c, -16), offsetLine(c, 16)], 0.7, 'rgba(255,255,255,0.3)')],
       text: { line: c, str, size: 21, color: 'rgba(246,243,236,0.95)', spacing: 1.2 } })] };
   }
@@ -576,7 +576,7 @@
   let W = 0, H = 0, layout = { cx: 0, cy: 0, k: 1, wide: true };
   let bakeQueue = [];
   function computeLayout() {
-    W = innerWidth; H = innerHeight; DPR = Math.min(2, devicePixelRatio || 1);
+    W = innerWidth; H = innerHeight; DPR = Math.min(1.5, devicePixelRatio || 1);   // 1.5: grain looks the same, ~45 % less canvas memory (Safari)
     canvas.width = Math.round(W * DPR); canvas.height = Math.round(H * DPR);
     const wide = W >= 1000;
     const AC = window.ART_CONFIG || {};
@@ -611,7 +611,7 @@
   function measure() {
     sections = [...document.querySelectorAll('[data-comp]')].map(el => {
       const r = el.getBoundingClientRect();
-      return { top: r.top + scrollY, bottom: r.bottom + scrollY };
+      return { top: r.top + scrollY, bottom: r.bottom + scrollY, banner: el.querySelector('canvas.orn.banner') };
     });
   }
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -633,16 +633,28 @@
       const outP = i === n - 1 ? 0 : clamp((focus - (sec.bottom - Tb(i))) / (2 * Tb(i)));
       const c = comps[i];
       let scatter = 0, collapse = 0;
-      const ein = 1 - ease(inP), eout = ease(outP);
+      let ein = 1 - ease(inP);
+      const eout = ease(outP);
+      let strip = null;
+      if (sec.banner) {
+        const br = sec.banner.getBoundingClientRect();
+        // fan-out runs while the banner travels from 75 % to 20 % of the screen height
+        const fan = layout.wide ? smooth(H * 0.75, H * 0.2, br.top) : 0;
+        const vis = smooth(H + 40, H - 80, br.top) * (layout.wide ? 1 : 1 - smooth(60, -br.height, br.top));
+        strip = { fan, vis, br };
+        ein = 0;
+      }
       if (c.intro === 'converge') scatter += 0.75 * ein; else if (c.intro === 'bloom') collapse += 0.85 * ein;
       if (c.outro === 'scatter') scatter += 0.9 * eout; else if (c.outro === 'collapse') collapse += 0.8 * eout;
       const travel = H * 0.62;
-      const dy = (i === 0 ? 0 : ein * travel) - eout * travel;
-      const dip = (layout.wide ? 0.8 : 0) * Math.max(i === 0 ? 0 : Math.sin(Math.PI * inP), Math.sin(Math.PI * outP));
-      const alpha = (i === 0 ? smooth(0, 0.6, inP) : smooth(0.0, 0.35, inP)) * (1 - smooth(0.65, 1, outP)) * (1 - dip);
+      const dy = (i === 0 || strip ? 0 : ein * travel) - eout * travel;
+      const dip = (layout.wide ? 0.6 : 0) * Math.sin(Math.PI * outP) * (comps[i + 1] && sections[i + 1] && sections[i + 1].banner ? 1 : 0);
+      let alpha = (i === 0 ? smooth(0, 0.6, inP) : smooth(0.0, 0.35, inP)) * (1 - smooth(0.65, 1, outP)) * (1 - dip);
+      if (strip) alpha = (layout.wide ? Math.max(strip.vis, smooth(0, 0.35, inP)) : strip.vis) * (1 - smooth(0.65, 1, outP));
+      if (!layout.wide && !strip) alpha = 0;
       const span = Math.max(1, sec.bottom - sec.top);
       const drift = clamp((focus - sec.top) / span, -0.5, 1.5) - 0.5;
-      st.push({ scatter, collapse: Math.min(collapse, 1), alpha, drift, dy, active: inP > 0.5 && outP < 0.5 });
+      st.push({ scatter, collapse: Math.min(collapse, 1), alpha, drift, dy, strip, active: inP > 0.5 && outP < 0.5 });
     }
     return st;
   }
@@ -687,7 +699,37 @@
     ctx.globalAlpha = 1;
   }
 
+  function stripSlots(c, br) {
+    const wide = layout.wide, items = c.pieces.filter(p => p.d > 0.05 && !p.rib);
+    const key = [Math.round(br.left), Math.round(br.width), W].join();
+    if (c.slotKey === key) return;
+    c.slotKey = key;
+    const x0 = wide ? br.right - 6 : 14, x1 = W - (wide ? 30 : 14), gap = wide ? 10 : 6;
+    const order = items.slice().sort((a, b) => a.cx - b.cx);
+    const asp = order.map(p => clamp((p.b[2] - p.b[0]) / Math.max(1, p.b[3] - p.b[1]), 0.45, 2.4));
+    let hs = wide ? 74 : 50;
+    const need = asp.reduce((a, b) => a + b, 0) * hs + gap * (order.length - 1);
+    if (need > x1 - x0) hs *= (x1 - x0 - gap * (order.length - 1)) / (need - gap * (order.length - 1));
+    let x = x0;
+    order.forEach((p, j) => {
+      const w = asp[j] * hs, bw = p.b[2] - p.b[0], bh = p.b[3] - p.b[1];
+      p.slot = { x: x + w / 2, dy: wide ? 0 : -1, sc: Math.min(w / bw, hs / bh) / layout.k, j: j / Math.max(1, order.length - 1), h: hs };
+      x += w + gap;
+    });
+  }
   function xform(p, s, time, isSpark) {
+    const X = xformArt(p, s, time, isSpark);
+    if (!s.strip) return X;
+    const { fan, br } = s.strip;
+    if (isSpark || !p.slot || p.d <= 0.05 || p.rib) { if (X) X.a *= ease(fan); return X && X.a > 0.004 ? X : null; }
+    // staggered: the rightmost pieces leave the strip first
+    const e = ease(clamp((fan - 0.35 * (1 - p.slot.j)) / 0.65));
+    const sy = layout.wide ? br.top + br.height * 0.5 : br.top - p.slot.h * 0.5 - 6;
+    const S = { x: p.slot.x, y: sy, rot: 0, sc: p.slot.sc, a: s.alpha };
+    if (!X) return e < 0.02 ? S : null;
+    return { x: S.x + (X.x - S.x) * e, y: S.y + (X.y - S.y) * e, rot: X.rot * e, sc: S.sc + (X.sc - S.sc) * e, a: s.alpha };
+  }
+  function xformArt(p, s, time, isSpark) {
     const { cx, cy, k } = layout;
     let x = p.cx - 500 + (layout.wide ? p.ox : 0), y = p.cy - 500;
     const sc0 = s.scatter, co = s.collapse;
@@ -726,6 +768,7 @@
       const c = comps[i];
       if (s.alpha <= 0.003) return;
       if (!c.baked) bakeComp(c);
+      if (s.strip) stripSlots(c, s.strip.br);
       for (const p of c.pieces) drawPiece(ctx, p, s, time, false);
       // every 4th sparkle floats in front of the page content
       c.sparkles.forEach((p, j) => drawPiece(fctx && j % 4 === 0 ? fctx : ctx, p, s, time, true));

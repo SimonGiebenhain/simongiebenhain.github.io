@@ -1,7 +1,7 @@
 /* Art attached to the page (scrolls with the content), drawn with the art.js grain pipeline:
- *  - a curved coordinate grid behind the About card,
- *  - an organised artwork beside every section banner (a ribbon with the section subtitle that grows
- *    to the right, themed objects scaling up along it); on narrow screens it sits above the banner,
+ *  - About: a pillow-shaped coordinate grid around the card that funnels into a bottleneck, out of which
+ *    rays, forms and the head emerge (wide); a plain grid around the card on narrow screens,
+ *  (the section banners' strips live in art.js: each composition starts as a strip beside its banner),
  *  - optional (ART_CONFIG.streams): level-2 theme streams through the publication bubbles.
  */
 (() => {
@@ -98,69 +98,74 @@
   const dashed = (a, b, on = 5, off = 5) => { const out = [], L0 = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L0, uy = (b[1] - a[1]) / L0; for (let d = 0; d < L0; d += on + off) out.push([[a[0] + ux * d, a[1] + uy * d], [a[0] + ux * Math.min(L0, d + on), a[1] + uy * Math.min(L0, d + on)]]); return out; };
 
   function aboutArt(A) {
-    const W = document.documentElement.clientWidth, m = 58;
-    const x0 = A.l - m, x1 = W - 22, y0 = A.t - m, y1 = A.b + m, Hd = y1 - y0;
-    // head size: as tall as the grid allows, but it must leave room for the projection rays
-    let s = (Hd * 0.86) / 572;
-    s = Math.min(s, (x1 - A.r - 150) / 520);
-    if (s < 0.5) { aboutGrid(A, true); return; }
-    const hx = x1 - 60 - 210 * s, hy = y1 - 18;
-    const X = lx => hx + (lx - 472) * s, Y = ly => hy - (800 - ly) * s;
-    const C = [X(490), Y(470)], Rh = 300 * s;
-    // grid: flat behind the card, bending outwards around the head (a lens in a curved space)
+    const W = document.documentElement.clientWidth;
+    // pillow-shaped grid panel around the card, with a clear margin to the page rim
+    const x0 = Math.max(18, A.l - 44), y0 = Math.max(74, A.t - 40), y1 = A.b + 44, xr = A.r + 44;
+    const Hd = y1 - y0, room = W - 30 - xr;
+    const funnel = Math.max(90, Math.min(170, room * 0.22)), xn = xr + funnel;
+    const nh = 16, yn = y0 + 0.6 * Hd, b = 16, ur = (xr - x0) / (xn - x0);
+    const sw = t => t * t * (3 - 2 * t);
     const P = (u, v) => {
-      let x = x0 + u * (x1 - x0) + 22 * Math.sin(Math.PI * v) * (u < 0.5 ? -1 : 0.4) * (1 - u) + 5 * Math.sin(TAU * v + 3 * u);
-      let y = y0 + v * Hd + 22 * Math.sin(Math.PI * Math.min(1, u * 2.2)) * (2 * v - 1) + 5 * Math.sin(TAU * u + 2 * v);
-      const dx = x - C[0], dy = y - C[1], d = Math.hypot(dx, dy) || 1, push = Rh * 0.55 * Math.exp(-Math.pow(d / (Rh * 1.25), 2));
-      return [x + dx / d * push, y + dy / d * push * 0.8];
+      let x = x0 + u * (xn - x0), top, bot;
+      if (u <= ur) {
+        const q = u / ur, bul = b * Math.sin(Math.PI * q);
+        top = y0 - bul; bot = y1 + bul;
+        x -= b * Math.sin(Math.PI * v) * Math.pow(1 - q, 3);
+      } else {
+        const t = sw((u - ur) / (1 - ur));
+        top = y0 + (yn - nh - y0) * t; bot = y1 + (yn + nh - y1) * t;
+      }
+      return [x, top + v * (bot - top)];
     };
-    const edge = [], N = 90;
+    const edge = [], N = 120;
     for (let i = 0; i <= N; i++) edge.push(P(i / N, 0));
-    for (let i = 0; i <= N; i++) edge.push(P(1, i / N));
+    for (let i = 0; i <= 12; i++) edge.push(P(1, i / 12));
     for (let i = N; i >= 0; i--) edge.push(P(i / N, 1));
-    for (let i = N; i >= 0; i--) edge.push(P(0, i / N));
-    const nu = Math.round((x1 - x0) / 44), nv = Math.round(Hd / 44), grid = [];
-    for (let k = 1; k < nu; k++) { const a = []; for (let i = 0; i <= N; i++) a.push(P(k / nu, i / N)); grid.push(a); }
-    for (let k = 1; k < nv; k++) { const b = []; for (let i = 0; i <= N; i++) b.push(P(i / N, k / nv)); grid.push(b); }
-    pieces.push({ d: 0, layers: [L(edge, 241, { ang: 60, a: [0.0, 0.14] }, { lines: [lines(grid, 0.8, 'rgba(30,28,26,0.2)'), lines([edge], 1, 'rgba(30,28,26,0.32)', true)] })] });
-    const o = P(0, 1), ex = P(0.16, 1), ey = P(0, 0.62);
-    const ax = (a, b) => L(arrow(a[0], a[1], b[0], b[1], 14), 40, null, { lines: [lines([[a, b]], 1.5, 'rgba(30,28,26,0.8)', true)] });
-    pieces.push({ d: 0, layers: [ax(o, ex), ax(o, ey), L(circle(o[0], o[1], 5), 40, null)] });
-    // the head sits ON the grid: opaque, outlined, with level lines, so the face reads clearly
+    for (let i = 24; i >= 0; i--) edge.push(P(0, i / 24));
+    const nu = Math.round((xn - x0) / 40), nv = Math.round(Hd / 40), grid = [];
+    for (let k = 1; k < nu; k++) { const a = []; for (let i = 0; i <= 24; i++) a.push(P(k / nu, i / 24)); grid.push(a); }
+    for (let k = 1; k < nv; k++) { const c = []; for (let i = 0; i <= N; i++) c.push(P(i / N, k / nv)); grid.push(c); }
+    pieces.push({ d: 0, layers: [L(edge, 240, { ang: 20, a: [0.0, 0.2] }, { lines: [lines(grid, 0.8, 'rgba(30,28,26,0.2)'), lines([edge], 1.1, 'rgba(30,28,26,0.45)', true)] })] });
+    const o = P(0, 1), ex = P(0.12, 1), ey = P(0, 0.72);
+    const ax = (a, c) => L(arrow(a[0], a[1], c[0], c[1], 13), 40, null, { lines: [lines([[a, c]], 1.5, 'rgba(30,28,26,0.8)', true)] });
+    pieces.push({ d: 0, layers: [ax(o, ex), ax(o, ey), L(circle(o[0], o[1], 4.5), 40, null)] });
+    // the bottleneck's mouth
+    pieces.push({ d: 0, layers: [L(ellipse(xn, yn, 7, nh + 5), 52, { ang: 0, a: [0.2, 0.7] }), L(ellipse(xn + 1, yn, 3.5, nh - 2), 236, null)] });
+    // head and forms emerge from the mouth: a widening cone of rays, things grow along it, the head at its end
+    let s = Math.min((Hd * 0.82) / 572, (W - 40 - xn - 130) / 430);
+    if (s < 0.38) return;
+    const fx0 = xn + Math.max(110, 150 * s);                       // where the face begins
+    const hx = fx0 + (472 - 296) * s, hy = Math.min(y1 + 10, yn + 330 * s);
+    const X = lx => hx + (lx - 472) * s, Y = ly => hy - (800 - ly) * s;
     const headPts = HEAD.map(([x, y]) => [X(x), Y(y)]);
-    const iso = []; for (let k = 0; k < 9; k++) iso.push(ellipse(X(530), Y(430), (30 + 30 * k) * s, (40 + 38 * k) * s, -0.2));
-    pieces.push({ d: 0, drift: [30, -30], layers: [
-      L(headPts.map(([x, y]) => [x + 10, y + 12]), 60, null, { op: 0.18 }),
+    const iso = []; for (let k = 0; k < 9; k++) iso.push(ellipse(X(540), Y(430), (30 + 30 * k) * s, (40 + 38 * k) * s, -0.2));
+    const FACE = [[346, 318], [372, 380], [298, 452], [322, 488], [332, 548]], mouth = [xn + 8, yn];
+    const rays = [], tips = [];
+    FACE.forEach(([fx, fy]) => { const b2 = [X(fx) - 5, Y(fy)], ang = Math.atan2(b2[1] - mouth[1], b2[0] - mouth[0]); rays.push(...dashed(mouth, [b2[0] - 9 * Math.cos(ang), b2[1] - 9 * Math.sin(ang)], 4, 5)); tips.push(arrow(mouth[0], mouth[1], b2[0], b2[1], 10)); });
+    pieces.push({ d: 0, layers: [lineLayer(rays, 1, 'rgba(30,28,26,0.5)'), L(tips, 40, null)] });
+    pieces.push({ d: 0, drift: [30, -20], layers: [
+      L(headPts.map(([x, y]) => [x + 9, y + 10]), 60, null, { op: 0.16 }),
       L(headPts, 236, { ang: 15, a: [0.0, 0.5] }, { lines: [lines(iso, 0.9, 'rgba(255,255,255,0.75)'), lines([headPts], 1.6, 'rgba(30,28,26,0.75)', true)] }),
       ...eye(X(372), Y(380), 40 * s, -3),
     ] });
-    pieces.push({ d: 0, drift: [10, -90], layers: [L(ellipse(X(490), Y(210), 72 * s, 18 * s), 196, { ang: 90, a: [0.1, 0.7] }), L(ellipse(X(494), Y(177), 48 * s, 16 * s), 140, { ang: 80, a: [0.15, 0.8] }), L(circle(X(492), Y(141), 22 * s), 236, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] })] });
-    // projection rays: grid nodes just right of the card -> points on the face
-    const FACE = [[346, 318], [372, 380], [298, 452], [322, 488], [332, 548]];
-    const xr = A.r + 34, rays = [], heads = [], nodes = [];
-    FACE.forEach(([fx, fy], k) => {
-      const a = [xr, A.t + A.h * (0.2 + 0.15 * k)], b = [X(fx) - 4, Y(fy)];
-      const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), e = [b[0] - 10 * Math.cos(ang), b[1] - 10 * Math.sin(ang)];
-      rays.push(...dashed(a, e)); heads.push(arrow(a[0], a[1], b[0], b[1], 11)); nodes.push(circle(a[0], a[1], 3.6, 12));
+    // forms flowing out of the mouth along the upper and lower rim of the cone, growing with distance
+    const up = [X(470), Y(170)], dn = [X(420), Y(800) + 4];
+    const along = (a, t, off) => [mouth[0] + (a[0] - mouth[0]) * t, mouth[1] + (a[1] - mouth[1]) * t + off];
+    const flowU = [[0.1, 'dot', 2], [0.2, 'dot', 3], [0.32, 'sphere', 5], [0.46, 'crystal', 8], [0.62, 'sphere', 10], [0.8, 'grid', 13]];
+    const flowD = [[0.12, 'dot', 2.5], [0.25, 'dark', 4], [0.4, 'cube', 6], [0.56, 'splats', 9], [0.74, 'sphere', 11]];
+    for (const [arr, tgt, off] of [[flowU, up, -14], [flowD, dn, 10]]) arr.forEach(([t, kind, r0], q) => {
+      const [x, y] = along(tgt, t, off * t), R = r0 * Math.max(1.3, s * 2.1);
+      const lay = kind === 'dot' ? [L(circle(x, y, R), 50, null)] : OBJ[kind](x, y + R, R).layers;
+      pieces.push({ d: 0, drift: [20 + q * 18, (off < 0 ? -1 : 1) * (30 + q * 12)], layers: lay });
     });
-    pieces.push({ d: 0, layers: [lineLayer(rays, 1.1, 'rgba(30,28,26,0.55)'), L(heads, 40, null), L(nodes, 40, null)] });
-    // grid nodes along the top edge lift off into a ring of growing spheres (cameras) around the head
-    const top = []; for (let k = 0; k <= 10; k++) { const t = Math.PI * (1.2 + 0.62 * k / 10); top.push([X(470) + 300 * s * Math.cos(t), Y(470) + 330 * s * Math.sin(t)]); }
-    const startN = [xr, y0 + 6];
-    pieces.push({ d: 0, drift: [0, -60], layers: [lineLayer([[startN, ...top]], 1, 'rgba(30,28,26,0.35)')] });
-    top.forEach(([x, y], k) => {
-      const r = 3 + 12 * s * Math.pow(k / 10, 1.2);
-      pieces.push({ d: 0, drift: [(k - 6) * 12, -60 - k * 6], layers: [k < 4 ? L(circle(x, y, r), 60, null) : L(circle(x, y, r), 70, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.8] })] });
+    // camera ring over the head and spheres resting beside the neck
+    const ring = []; for (let k = 0; k <= 9; k++) { const t = Math.PI * (1.2 + 0.58 * k / 9); ring.push([X(500) + 250 * s * Math.cos(t), Y(470) + 320 * s * Math.sin(t)]); }
+    pieces.push({ d: 0, drift: [0, -50], layers: [lineLayer([ring], 1, 'rgba(30,28,26,0.32)')] });
+    ring.forEach(([x, y], k) => pieces.push({ d: 0, drift: [(k - 5) * 10, -50 - k * 5], layers: [L(circle(x, y, 3 + 9 * s * k / 9), 70, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.8] })] }));
+    [[720, 760, 44, 1], [800, 786, 22, 0]].forEach(([lx, ly, r, gs], k) => {
+      const x = X(lx), y = Y(ly), R = r * s; if (x + R > W - 10) return;
+      pieces.push({ d: 0, drift: [40 + k * 30, 30], layers: gs ? [gridSphere(x, y - R, R)] : [L(circle(x, y - R, R), 234, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] })] });
     });
-    // ... and at the bottom right they condense into spheres resting on the grid
-    [[720, 750, 50, 1], [810, 780, 26, 0], [300, 790, 16, 0]].forEach(([lx, ly, r, gsph], k) => {
-      const x = X(lx), y = Y(ly), R = r * s;
-      if (x + R > x1 - 6) return;
-      pieces.push({ d: 0, drift: [40 + k * 30, 40], layers: gsph ? [gridSphere(x, y - R, R)] : [L(circle(x, y - R, R), 234, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] })] });
-    });
-    // keyword ribbon along the bottom edge of the grid
-    const rb = bez([A.r + 40, y1 + 6, X(380), y1 + 30, X(560), y1 - 10, x1 - 12, y1 + 12]);
-    pieces.push({ d: 0, layers: [L(ribbon(rb, 26, 26, 0), 52, { ang: 90, a: [0.2, 0.6] }), L([rb[0], rb[1]], null, null, { text: { line: rb, str: 'virtual avatars · generative models · dynamic 3D', size: 17, color: 'rgba(246,243,236,0.95)', spacing: 1 } })] });
   }
 
   // ---------- banners: a "mountain range" composed of the artworks' own objects ----------
@@ -208,45 +213,11 @@
     st.forEach(([w, h], q) => { lay.push(L(ellipse(x, y - h * R, w * R, h * R), [196, 140, 176][q], { ang: 90, a: [0.1, 0.75] })); y -= 2 * h * R * 0.92; });
     lay.push(L(circle(x, y - 0.3 * R, 0.3 * R), 236, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] })); return { h: yb - y + 0.6 * R, layers: lay }; };
   const WID = { head: 1.4, sphere: 2, dark: 1.8, grid: 2, points: 2, crystal: 1.1, camera: 2.4, frame: 2.4, net: 2.3, splats: 2, dome: 2.6, cube: 1.7, chip: 1.5, gear: 2, flower: 1.6, dandelion: 1.7, moon: 2, stone: 2.2, drop: 0.8, tower: 1.1, cairn: 2 };
-  // summits (tall) and foothills (small, in front) per section, drawn from that section's artworks
-  const RANGE = {
-    research: { hero: ['dome', 'head', 'grid', 'crystal', 'net', 'head', 'points', 'dome', 'crystal', 'splats'], foot: ['camera', 'sphere', 'splats', 'frame', 'dark', 'points'] },
-    code: { hero: ['tower', 'points', 'chip', 'crystal', 'gear', 'tower', 'net', 'crystal'], foot: ['cube', 'chip', 'sphere', 'gear'] },
-    misc: { hero: ['cairn', 'flower', 'moon', 'dandelion', 'cairn', 'flower', 'dark', 'dandelion'], foot: ['stone', 'sphere', 'drop', 'stone'] },
-  };
-  const hOf = kind => OBJ[kind](0, 0, 1).h;
-  function objectRange(bc, wide) {
-    const B = docRect(bc), set = bc.dataset.set, kit = RANGE[set] || RANGE.research, W = document.documentElement.clientWidth;
-    const r = rng({ research: 3, code: 5, misc: 7 }[set] || 1);
-    const xa = wide ? B.l + 0.5 * B.w : 8, xb = W - 6, ground = B.t + B.h * (wide ? 0.8 : 0.72);
-    const Hmin = wide ? 50 : 34, Hmax = wide ? 270 : 120;
-    const env = f => Hmin + (Hmax - Hmin) * Math.pow(f, 1.25);
-    const back = [], front = [], foot = [];
-    let x = xa, k = 0;
-    while (x < xb + 20) {
-      const f = Math.min(1, Math.max(0, (x - xa) / (xb - xa))), kind = kit.hero[k % kit.hero.length];
-      const Hp = env(f) * (0.72 + 0.4 * r()), R = Hp / hOf(kind), w = WID[kind] * R;
-      if (x + w > xb + 0.25 * w) break;
-      (k % 2 ? back : front).push([kind, x + w / 2, R]);
-      x += w * (k % 2 ? 0.55 : 0.7); k++;
-    }
-    // foothills between the summits
-    for (let q = 0; q + 1 < front.length + back.length; q++) {
-      const fx = xa + (xb - xa) * ((q + 0.5) / (front.length + back.length)), f = (fx - xa) / (xb - xa), kind = kit.foot[q % kit.foot.length];
-      foot.push([kind, fx + (r() - 0.5) * 30, (env(f) * 0.22) / hOf(kind)]);
-    }
-    for (const [kind, cx, R] of back) pieces.push({ d: 0, alpha: 0.5, layers: OBJ[kind](cx, ground - 4, R).layers });
-    for (const [kind, cx, R] of front) pieces.push({ d: 0, layers: OBJ[kind](cx, ground, R).layers });
-    for (const [kind, cx, R] of foot) pieces.push({ d: 0, layers: OBJ[kind](cx, ground + 2, R).layers });
-    pieces.push({ d: 0, layers: [lineLayer([[[xa - 40, ground + 3], [xb, ground + 3]]], 1, 'rgba(30,28,26,0.35)')] });
-  }
-
   function build() {
     pieces = [];
     const wide = innerWidth >= 1000;
     const aboutEl = document.querySelector('.about-card');
     if (aboutEl) { if (wide) aboutArt(docRect(aboutEl)); else aboutGrid(docRect(aboutEl), false); }
-    document.querySelectorAll('canvas.orn.banner[data-set]').forEach(bc => objectRange(bc, wide));
     if (CFG.streams && innerWidth >= 1100) buildStreams(docRect(aboutEl));
     const r = rng(1);
     pieces.forEach(p => prepare(p, r));
