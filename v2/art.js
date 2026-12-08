@@ -656,6 +656,8 @@
       const drift = clamp((focus - sec.top) / span, -0.5, 1.5) - 0.5;
       st.push({ scatter, collapse: Math.min(collapse, 1), alpha, drift, dy, strip, active: inP > 0.5 && outP < 0.5 });
     }
+    // while a section's strip waits beside its banner, the previous artwork steps back
+    st.forEach((s, i) => { if (s.strip && i > 0) st[i - 1].alpha *= 1 - 0.8 * s.strip.vis * (1 - s.strip.fan); });
     return st;
   }
 
@@ -707,14 +709,18 @@
     const x0 = wide ? br.right - 6 : 14, x1 = W - (wide ? 30 : 14), gap = wide ? 10 : 6;
     const order = items.slice().sort((a, b) => a.cx - b.cx);
     const asp = order.map(p => clamp((p.b[2] - p.b[0]) / Math.max(1, p.b[3] - p.b[1]), 0.45, 2.4));
-    let hs = wide ? 74 : 50;
-    const need = asp.reduce((a, b) => a + b, 0) * hs + gap * (order.length - 1);
-    if (need > x1 - x0) hs *= (x1 - x0 - gap * (order.length - 1)) / (need - gap * (order.length - 1));
-    let x = x0;
+    // a loose cluster in two rows: sizes vary, pieces tilt a little and overlap their neighbours
+    const r = rng(c.seed * 3 + 5), szs = order.map(() => 0.7 + 0.6 * r());
+    let hs = wide ? 66 : 44;
+    const rowW = q => order.reduce((acc, p, j) => acc + (j % 2 === q ? asp[j] * szs[j] * hs * 0.82 : 0), 0);
+    const need = Math.max(rowW(0), rowW(1) + hs * 0.5);
+    hs *= Math.min(wide ? 1.7 : 1.15, ((x1 - x0) * (wide ? 0.85 : 1)) / need);   // spread over most of the free width
+    const xs = [x0, x0 + hs * 0.5];
     order.forEach((p, j) => {
-      const w = asp[j] * hs, bw = p.b[2] - p.b[0], bh = p.b[3] - p.b[1];
-      p.slot = { x: x + w / 2, dy: wide ? 0 : -1, sc: Math.min(w / bw, hs / bh) / layout.k, j: j / Math.max(1, order.length - 1), h: hs };
-      x += w + gap;
+      const q = j % 2, h = hs * szs[j], w = asp[j] * h, bw = p.b[2] - p.b[0], bh = p.b[3] - p.b[1];
+      const yoff = (q ? 0.42 : -0.42) * hs + (r() - 0.5) * 0.25 * hs;
+      p.slot = { x: xs[q] + w / 2, yoff, rot: (r() - 0.5) * 0.5, sc: Math.min(w / bw, h / bh) / layout.k, j: j / Math.max(1, order.length - 1), h: hs * 1.9 };
+      xs[q] += w * 0.82;
     });
   }
   function xform(p, s, time, isSpark) {
@@ -724,10 +730,10 @@
     if (isSpark || !p.slot || p.d <= 0.05 || p.rib) { if (X) X.a *= ease(fan); return X && X.a > 0.004 ? X : null; }
     // staggered: the rightmost pieces leave the strip first
     const e = ease(clamp((fan - 0.35 * (1 - p.slot.j)) / 0.65));
-    const sy = layout.wide ? br.top + br.height * 0.5 : br.top - p.slot.h * 0.5 - 6;
-    const S = { x: p.slot.x, y: sy, rot: 0, sc: p.slot.sc, a: s.alpha };
+    const sy = (layout.wide ? br.top + br.height * 0.5 : br.top - p.slot.h * 0.5 - 4) + p.slot.yoff;
+    const S = { x: p.slot.x, y: sy, rot: p.slot.rot, sc: p.slot.sc, a: s.alpha };
     if (!X) return e < 0.02 ? S : null;
-    return { x: S.x + (X.x - S.x) * e, y: S.y + (X.y - S.y) * e, rot: X.rot * e, sc: S.sc + (X.sc - S.sc) * e, a: s.alpha };
+    return { x: S.x + (X.x - S.x) * e, y: S.y + (X.y - S.y) * e, rot: S.rot + (X.rot - S.rot) * e, sc: S.sc + (X.sc - S.sc) * e, a: s.alpha };
   }
   function xformArt(p, s, time, isSpark) {
     const { cx, cy, k } = layout;

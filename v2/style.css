@@ -218,4 +218,4 @@ html.l2-wide #research .pub .desc { display: -webkit-box; -webkit-line-clamp: 3;
 
 /* room for the banner landscapes */
 @media (min-width: 1000px) { .sec:not(#about) { padding-top: 120px; } }
-@media (max-width: 999px) { .sec:not(#about) { padding-top: 120px; } }
+@media (max-width: 999px) { .sec:not(#about) { padding-top: 140px; } }

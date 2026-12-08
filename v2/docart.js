@@ -99,73 +99,75 @@
 
   function aboutArt(A) {
     const W = document.documentElement.clientWidth;
-    // pillow-shaped grid panel around the card, with a clear margin to the page rim
-    const x0 = Math.max(18, A.l - 44), y0 = Math.max(74, A.t - 40), y1 = A.b + 44, xr = A.r + 44;
-    const Hd = y1 - y0, room = W - 30 - xr;
-    const funnel = Math.max(90, Math.min(170, room * 0.22)), xn = xr + funnel;
-    const nh = 16, yn = y0 + 0.6 * Hd, b = 16, ur = (xr - x0) / (xn - x0);
-    const sw = t => t * t * (3 - 2 * t);
+    // 1) distorted pillow-shaped grid panel around the card, with a margin to the page rim
+    const x0 = Math.max(18, A.l - 44), y0 = Math.max(74, A.t - 40), y1 = A.b + 44, xr = A.r + 48;
+    const Hd = y1 - y0, b = 18;
     const P = (u, v) => {
-      let x = x0 + u * (xn - x0), top, bot;
-      if (u <= ur) {
-        const q = u / ur, bul = b * Math.sin(Math.PI * q);
-        top = y0 - bul; bot = y1 + bul;
-        x -= b * Math.sin(Math.PI * v) * Math.pow(1 - q, 3);
-      } else {
-        const t = sw((u - ur) / (1 - ur));
-        top = y0 + (yn - nh - y0) * t; bot = y1 + (yn + nh - y1) * t;
-      }
-      return [x, top + v * (bot - top)];
+      const bu = b * Math.sin(Math.PI * u), bv = b * Math.sin(Math.PI * v);
+      let x = x0 + u * (xr - x0) + bv * (2 * u - 1) * 1.0, y = y0 + v * Hd + bu * (2 * v - 1);
+      x += 7 * Math.sin(TAU * (1.3 * v + 0.4 * u)) * Math.sin(Math.PI * u);
+      y += 7 * Math.sin(TAU * (1.1 * u + 0.3 * v) + 1) * Math.sin(Math.PI * v);
+      return [x, y];
     };
-    const edge = [], N = 120;
+    const edge = [], N = 90;
     for (let i = 0; i <= N; i++) edge.push(P(i / N, 0));
-    for (let i = 0; i <= 12; i++) edge.push(P(1, i / 12));
+    for (let i = 0; i <= N; i++) edge.push(P(1, i / N));
     for (let i = N; i >= 0; i--) edge.push(P(i / N, 1));
-    for (let i = 24; i >= 0; i--) edge.push(P(0, i / 24));
-    const nu = Math.round((xn - x0) / 40), nv = Math.round(Hd / 40), grid = [];
-    for (let k = 1; k < nu; k++) { const a = []; for (let i = 0; i <= 24; i++) a.push(P(k / nu, i / 24)); grid.push(a); }
+    for (let i = N; i >= 0; i--) edge.push(P(0, i / N));
+    const nu = Math.round((xr - x0) / 40), nv = Math.round(Hd / 40), grid = [];
+    for (let k = 1; k < nu; k++) { const a = []; for (let i = 0; i <= N; i++) a.push(P(k / nu, i / N)); grid.push(a); }
     for (let k = 1; k < nv; k++) { const c = []; for (let i = 0; i <= N; i++) c.push(P(i / N, k / nv)); grid.push(c); }
     pieces.push({ d: 0, layers: [L(edge, 240, { ang: 20, a: [0.0, 0.2] }, { lines: [lines(grid, 0.8, 'rgba(30,28,26,0.2)'), lines([edge], 1.1, 'rgba(30,28,26,0.45)', true)] })] });
     const o = P(0, 1), ex = P(0.12, 1), ey = P(0, 0.72);
     const ax = (a, c) => L(arrow(a[0], a[1], c[0], c[1], 13), 40, null, { lines: [lines([[a, c]], 1.5, 'rgba(30,28,26,0.8)', true)] });
     pieces.push({ d: 0, layers: [ax(o, ex), ax(o, ey), L(circle(o[0], o[1], 4.5), 40, null)] });
-    // the bottleneck's mouth
-    pieces.push({ d: 0, layers: [L(ellipse(xn, yn, 7, nh + 5), 52, { ang: 0, a: [0.2, 0.7] }), L(ellipse(xn + 1, yn, 3.5, nh - 2), 236, null)] });
-    // head and forms emerge from the mouth: a widening cone of rays, things grow along it, the head at its end
-    let s = Math.min((Hd * 0.82) / 572, (W - 40 - xn - 130) / 430);
-    if (s < 0.38) return;
-    const fx0 = xn + Math.max(110, 150 * s);                       // where the face begins
-    const hx = fx0 + (472 - 296) * s, hy = Math.min(y1 + 10, yn + 330 * s);
+    // head (original composition coordinates) placed to the right; everything of the first artwork returns around it
+    let s = Math.min((Hd * 0.8) / 572, (W - 26 - xr - 150) / (893 - 296 + 120));
+    if (s < 0.36) return;
+    const bx = xr + Math.max(70, 90 * s), by = y0 + 0.56 * Hd;           // the bottleneck
+    const fx0 = bx + Math.max(90, 150 * s);
+    const hx = fx0 + (472 - 296) * s, hy = Math.min(y1 + 20, by + 330 * s);
     const X = lx => hx + (lx - 472) * s, Y = ly => hy - (800 - ly) * s;
-    const headPts = HEAD.map(([x, y]) => [X(x), Y(y)]);
-    const iso = []; for (let k = 0; k < 9; k++) iso.push(ellipse(X(540), Y(430), (30 + 30 * k) * s, (40 + 38 * k) * s, -0.2));
-    const FACE = [[346, 318], [372, 380], [298, 452], [322, 488], [332, 548]], mouth = [xn + 8, yn];
-    const rays = [], tips = [];
-    FACE.forEach(([fx, fy]) => { const b2 = [X(fx) - 5, Y(fy)], ang = Math.atan2(b2[1] - mouth[1], b2[0] - mouth[0]); rays.push(...dashed(mouth, [b2[0] - 9 * Math.cos(ang), b2[1] - 9 * Math.sin(ang)], 4, 5)); tips.push(arrow(mouth[0], mouth[1], b2[0], b2[1], 10)); });
+    // 2) a separate layer of arrows leading from the grid into a free-standing bottleneck
+    const fw = 26, fh = 58;                                             // funnel lying on its side, mouth to the left
+    const mouthX = bx - fw, neck = [bx + 6, by];
+    const fun = bez([mouthX, by - fh, mouthX + fw * 0.6, by - fh * 0.9, bx - 4, by - 12, bx + 10, by - 7, bx + 10, by - 7, bx + 10, by + 7, bx + 10, by + 7, bx - 4, by + 12, mouthX + fw * 0.6, by + fh * 0.9, mouthX, by + fh]);
+    pieces.push({ d: 0, layers: [L(fun.concat([[mouthX - 4, by]]), 92, { ang: 0, a: [0.2, 0.8] }, { lines: [lines([[[mouthX + 6, by - fh * 0.62], [bx, by - 6]], [[mouthX + 6, by + fh * 0.62], [bx, by + 6]]], 0.8, 'rgba(255,255,255,0.35)')] }), L(ellipse(mouthX, by, 6, fh), 200, { ang: 0, a: [0.1, 0.6] })] });
+    const starts = [0.18, 0.36, 0.54, 0.72, 0.88].map(v => P(0.985, v)), curves = [], heads = [];
+    starts.forEach(([sx, sy], k) => {
+      const ty = by + (k - 2) * fh * 0.32, tx = mouthX + 4, mx = (sx + tx) / 2;
+      const c = bez([sx - 30, sy, mx, sy, mx - 10, ty, tx - 8, ty], 30);
+      curves.push(c); const a = c[c.length - 3]; heads.push(arrow(a[0], a[1], tx - 2, ty, 10));
+    });
+    pieces.push({ d: 0, layers: [lineLayer(curves, 1.4, 'rgba(30,28,26,0.62)'), L(heads, 34, null), L(starts.map(([x, y]) => circle(x - 30, y, 3.2, 12)), 34, null)] });
+    // 3) out of the neck: rays fanning onto the face
+    const FACE = [[346, 318], [372, 380], [298, 452], [322, 488], [332, 548]], rays = [], tips = [];
+    FACE.forEach(([fx, fy]) => { const b2 = [X(fx) - 5, Y(fy)], ang = Math.atan2(b2[1] - neck[1], b2[0] - neck[0]); rays.push(...dashed(neck, [b2[0] - 9 * Math.cos(ang), b2[1] - 9 * Math.sin(ang)], 4, 5)); tips.push(arrow(neck[0], neck[1], b2[0], b2[1], 10)); });
     pieces.push({ d: 0, layers: [lineLayer(rays, 1, 'rgba(30,28,26,0.5)'), L(tips, 40, null)] });
-    pieces.push({ d: 0, drift: [30, -20], layers: [
-      L(headPts.map(([x, y]) => [x + 9, y + 10]), 60, null, { op: 0.16 }),
-      L(headPts, 236, { ang: 15, a: [0.0, 0.5] }, { lines: [lines(iso, 0.9, 'rgba(255,255,255,0.75)'), lines([headPts], 1.6, 'rgba(30,28,26,0.75)', true)] }),
+    // 4) the first artwork around the head
+    const disc = [X(785), Y(235)], rc = bez([590, 300, 700, 250, 830, 350, 770, 460, 710, 570, 800, 640, 870, 580]).map(([x, y]) => [X(x), Y(y)]);
+    pieces.push({ d: 0, drift: [40, -60], layers: [L(circle(disc[0], disc[1], 108 * s), 214, { ang: 45, a: [0.0, 0.6] }, { lines: [lines([circle(disc[0], disc[1], 84 * s), circle(disc[0], disc[1], 60 * s)], 0.8, 'rgba(255,255,255,0.45)')] })] });
+    pieces.push({ d: 0, drift: [60, -10], layers: [L(ribbon(rc, 84 * s, 20 * s, 0.3), 240, { ang: 75, a: [0.03, 0.55] }, { lines: [lines([offsetLine(rc, -18 * s), offsetLine(rc, 0), offsetLine(rc, 18 * s)], 0.8, 'rgba(255,255,255,0.65)')] })] });
+    const headPts = HEAD.map(([x, y]) => [X(x), Y(y)]);
+    const iso = []; for (let k = 0; k < 10; k++) iso.push(ellipse(X(520), Y(420), (30 + 28 * k) * s, (40 + 36 * k) * s, -0.2));
+    pieces.push({ d: 0, drift: [20, -20], layers: [
+      L(headPts.map(([x, y]) => [x + 9, y + 10]), 60, null, { op: 0.14 }),
+      L(headPts, 233, { ang: 15, a: [0.0, 0.58] }, { lines: [lines(iso, 0.9, 'rgba(255,255,255,0.7)'), lines([headPts], 1.4, 'rgba(30,28,26,0.6)', true)] }),
       ...eye(X(372), Y(380), 40 * s, -3),
     ] });
-    // forms flowing out of the mouth along the upper and lower rim of the cone, growing with distance
-    const up = [X(470), Y(170)], dn = [X(420), Y(800) + 4];
-    const along = (a, t, off) => [mouth[0] + (a[0] - mouth[0]) * t, mouth[1] + (a[1] - mouth[1]) * t + off];
-    const flowU = [[0.1, 'dot', 2], [0.2, 'dot', 3], [0.32, 'sphere', 5], [0.46, 'crystal', 8], [0.62, 'sphere', 10], [0.8, 'grid', 13]];
-    const flowD = [[0.12, 'dot', 2.5], [0.25, 'dark', 4], [0.4, 'cube', 6], [0.56, 'splats', 9], [0.74, 'sphere', 11]];
-    for (const [arr, tgt, off] of [[flowU, up, -14], [flowD, dn, 10]]) arr.forEach(([t, kind, r0], q) => {
-      const [x, y] = along(tgt, t, off * t), R = r0 * Math.max(1.3, s * 2.1);
-      const lay = kind === 'dot' ? [L(circle(x, y, R), 50, null)] : OBJ[kind](x, y + R, R).layers;
-      pieces.push({ d: 0, drift: [20 + q * 18, (off < 0 ? -1 : 1) * (30 + q * 12)], layers: lay });
-    });
-    // camera ring over the head and spheres resting beside the neck
-    const ring = []; for (let k = 0; k <= 9; k++) { const t = Math.PI * (1.2 + 0.58 * k / 9); ring.push([X(500) + 250 * s * Math.cos(t), Y(470) + 320 * s * Math.sin(t)]); }
-    pieces.push({ d: 0, drift: [0, -50], layers: [lineLayer([ring], 1, 'rgba(30,28,26,0.32)')] });
-    ring.forEach(([x, y], k) => pieces.push({ d: 0, drift: [(k - 5) * 10, -50 - k * 5], layers: [L(circle(x, y, 3 + 9 * s * k / 9), 70, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.8] })] }));
-    [[720, 760, 44, 1], [800, 786, 22, 0]].forEach(([lx, ly, r, gs], k) => {
-      const x = X(lx), y = Y(ly), R = r * s; if (x + R > W - 10) return;
-      pieces.push({ d: 0, drift: [40 + k * 30, 30], layers: gs ? [gridSphere(x, y - R, R)] : [L(circle(x, y - R, R), 234, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] })] });
-    });
+    pieces.push({ d: 0, drift: [10, -90], layers: [L(ellipse(X(490), Y(210), 72 * s, 18 * s), 196, { ang: 90, a: [0.1, 0.7] }), L(ellipse(X(494), Y(177), 48 * s, 16 * s), 140, { ang: 80, a: [0.15, 0.8] }), L(circle(X(492), Y(141), 22 * s), 236, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] })] });
+    const camArc = [], cams = [];
+    for (let i = 0; i <= 60; i++) { const t = Math.PI * 1.15 + Math.PI * 0.5 * i / 60; camArc.push([X(480 + 380 * Math.cos(t)), Y(480 + 380 * Math.sin(t))]); }
+    for (let i = 0; i <= 9; i++) { const t = Math.PI * 1.15 + Math.PI * 0.5 * i / 9; cams.push(circle(X(480 + 380 * Math.cos(t)), Y(480 + 380 * Math.sin(t)), 9 * s)); }
+    pieces.push({ d: 0, drift: [-20, -70], layers: [L(cams, 70, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.8] }, { lines: [lines([camArc], 1.1, 'rgba(30,28,26,0.4)', true)] })] });
+    if (X(872) < W - 8) pieces.push({ d: 0, drift: [70, 40], layers: [gridSphere(X(800), Y(690), 72 * s)] });
+    pieces.push({ d: 0, drift: [-30, 50], layers: [L(drop(X(300), Y(845), 9 * s, 26 * s), 90, { ang: 90, a: [0.2, 0.7] }, { lines: [lines([ellipse(X(300), Y(905), 50 * s, 9 * s), ellipse(X(300), Y(905), 85 * s, 15 * s), ellipse(X(300), Y(905), 120 * s, 21 * s)], 0.9, 'rgba(30,28,26,0.38)', true)] })] });
+    if (X(948) + 20 < W - 6) pieces.push({ d: 0, drift: [80, -40], layers: [L([[X(948), Y(40)], [X(949), Y(40)], [X(949), Y(330)], [X(948), Y(330)]], 60, null), ...crystal(X(948), Y(130), 30 * s, 76 * s), ...crystal(X(948), Y(255), 22 * s, 54 * s)] });
+    const rb = bez([430, 860, 560, 790, 640, 900, 760, 840, 840, 800, 900, 850, 990, 800]).map(([x, y]) => [Math.min(W - 14, X(x)), Y(y)]);
+    pieces.push({ d: 0, drift: [0, 40], layers: [L(ribbon(rb, 40 * s, 34 * s, 0.12), 58, { ang: 90, a: [0.2, 0.75] }, { lines: [lines([offsetLine(rb, -16 * s), offsetLine(rb, 16 * s)], 0.7, 'rgba(255,255,255,0.3)')], text: { line: rb, str: 'virtual avatars · generative models · dynamic 3D', size: Math.max(13, 21 * s), color: 'rgba(246,243,236,0.95)', spacing: 1.2 } })] });
+    // a few sparkles
+    const r = rng(19);
+    for (let k = 0; k < 9; k++) { const x = X(330 + r() * 640), y = Y(80 + r() * 860); if (x > W - 12) continue; pieces.push({ d: 0, drift: [(r() - 0.5) * 200, (r() - 0.5) * 200], layers: r() < 0.5 ? crystal(x, y, 8 + r() * 10, 20 + r() * 20) : [L(circle(x, y, 2 + r() * 4, 12), 90, null)] }); }
   }
 
   // ---------- banners: a "mountain range" composed of the artworks' own objects ----------
