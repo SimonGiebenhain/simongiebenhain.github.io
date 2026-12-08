@@ -241,7 +241,9 @@
     P.push({ d: 0.8, layers: [gridSphere(800, 690, 72)] });
     P.push({ d: 0.4, layers: [L(drop(300, 845, 9, 26), 90, { ang: 90, a: [0.2, 0.7] }, { lines: [lines([ellipse(300, 905, 50, 9), ellipse(300, 905, 85, 15), ellipse(300, 905, 120, 21)], 0.9, 'rgba(30,28,26,0.38)', true)] })] });
     P.push({ d: 0.95, layers: [L([[948, 40], [949, 40], [949, 330], [948, 330]], 60, null), ...crystal(948, 130, 30, 76), ...crystal(948, 255, 22, 54)] });
-    return { pieces: P, seed: 11, intro: 'converge', outro: 'scatter', ox: 110 };
+    // the head artwork now lives on the page (docart.js) together with the coordinate grid
+    if (!window.ART_CONFIG || !window.ART_CONFIG.oldAbout) return { pieces: [P[0]], seed: 11, intro: 'converge', outro: 'scatter', fewSparks: true };
+    return { pieces: P, seed: 11, intro: 'converge', outro: 'scatter' };
   }
 
   function compResearch() {
@@ -564,7 +566,7 @@
   const comps = [compAbout(), compLearning(), compResearch(), compCoords(), compMachines(), compCode(), compMisc()];
   comps.forEach((c, i) => {
     const r = rng(c.seed);
-    c.sparkles = makeSparkles(c.seed * 7 + 1);
+    c.sparkles = makeSparkles(c.seed * 7 + 1, c.fewSparks ? 0 : 70);
     for (const p of c.pieces) { prepare(p, r); p.ox = c.ox || 0; }
     for (const p of c.sparkles) { prepare(p, r); p.ox = c.ox || 0; }
     c.baked = false;
@@ -636,7 +638,7 @@
       if (c.outro === 'scatter') scatter += 0.9 * eout; else if (c.outro === 'collapse') collapse += 0.8 * eout;
       const travel = H * 0.62;
       const dy = (i === 0 ? 0 : ein * travel) - eout * travel;
-      const dip = (layout.wide ? 0.5 : 0) * Math.max(i === 0 ? 0 : Math.sin(Math.PI * inP), Math.sin(Math.PI * outP));
+      const dip = (layout.wide ? 0.8 : 0) * Math.max(i === 0 ? 0 : Math.sin(Math.PI * inP), Math.sin(Math.PI * outP));
       const alpha = (i === 0 ? smooth(0, 0.6, inP) : smooth(0.0, 0.35, inP)) * (1 - smooth(0.65, 1, outP)) * (1 - dip);
       const span = Math.max(1, sec.bottom - sec.top);
       const drift = clamp((focus - sec.top) / span, -0.5, 1.5) - 0.5;
@@ -727,7 +729,6 @@
       for (const p of c.pieces) drawPiece(ctx, p, s, time, false);
       // every 4th sparkle floats in front of the page content
       c.sparkles.forEach((p, j) => drawPiece(fctx && j % 4 === 0 ? fctx : ctx, p, s, time, true));
-      if (i === 0) drawProjections(s, time);
     });
     ctx.globalAlpha = 1; if (fctx) fctx.globalAlpha = 1;
     requestAnimationFrame(frame);
@@ -797,6 +798,6 @@
   Promise.race([document.fonts.load('italic 21px "Instrument Serif"'), new Promise(r => setTimeout(r, 1500))])
     .then(() => { drawOrnaments(); requestAnimationFrame(frame); });
   window.__art = { comps, states, layout: () => layout,
-    lib: { cube, leaf, eye, fibSphere, L, lines, ribbon, bez, offsetLine, circle, ellipse, arc, crystal, diamond, drop, rrect, prepare, bake, rng, gridSphere, arrow, getDPR: () => DPR } };
+    lib: { gear, cloud, cube, leaf, eye, fibSphere, L, lines, ribbon, bez, offsetLine, circle, ellipse, arc, crystal, diamond, drop, rrect, prepare, bake, rng, gridSphere, arrow, getDPR: () => DPR } };
   window.dispatchEvent(new Event('art-ready'));
 })();

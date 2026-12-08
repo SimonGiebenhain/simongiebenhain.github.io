@@ -8,7 +8,7 @@
   'use strict';
   const A = window.__art;
   if (!A) return;
-  const { cube, leaf, eye, rrect, L, lines, ribbon, bez, offsetLine, circle, ellipse, arc, crystal, drop, prepare, bake, rng, gridSphere, arrow, getDPR } = A.lib;
+  const { gear, cube, leaf, eye, rrect, fibSphere, L, lines, ribbon, bez, offsetLine, circle, ellipse, arc, crystal, drop, prepare, bake, rng, gridSphere, arrow, getDPR } = A.lib;
   const CFG = window.ART_CONFIG || {};
   const cv = document.getElementById('docart');
   const g = cv.getContext('2d');
@@ -86,76 +86,167 @@
     window.__docart = { anchors: [0.22, 0.36, 0.5, 0.64, 0.78].map(v => P(1, v)) };
   }
 
-  // ---------- landscape behind each section banner, growing towards the right ----------
-  function ridgeLine(r, xa, xb, ground, hAt, step0, jag) {
-    const pts = [[xa, ground]]; let x = xa, up = true;
-    while (x < xb) {
-      const fx = (x - xa) / (xb - xa), stp = step0 * (0.6 + 1.1 * fx) * (0.6 + 0.8 * r());
-      x = Math.min(xb, x + stp);
-      const h = up ? hAt(x) * (0.65 + 0.45 * r()) : hAt(x) * (jag * (0.2 + 0.3 * r()));
-      pts.push([x, ground - h]); up = !up;
-    }
-    pts.push([xb, ground]);
-    return pts;
-  }
-  const yOn = (pts, x) => { for (let i = 1; i < pts.length; i++) if (pts[i][0] >= x) { const a = pts[i - 1], b = pts[i], f = (x - a[0]) / ((b[0] - a[0]) || 1); return a[1] + (b[1] - a[1]) * f; } return pts[pts.length - 1][1]; };
-  function themed(set, k, x, y, R) {
-    const sphere = (cx, cy, r, tone = 234) => L(circle(cx, cy, r), tone, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] });
-    const stand = (h) => L([[x - 1.2, y], [x + 1.2, y], [x + 1.2, y - h], [x - 1.2, y - h]], 70, null);
-    if (set === 'research') {
-      const opts = [
-        () => { const nodes = [[x - R, y - R * 1.6], [x, y - R * 2.4], [x + R, y - R * 1.4], [x - R * 0.3, y - R * 0.6]]; const e = [[nodes[0], nodes[1]], [nodes[1], nodes[2]], [nodes[0], nodes[3]], [nodes[3], nodes[2]], [nodes[1], nodes[3]]]; return [L(nodes.map(([a, b]) => circle(a, b, R * 0.28)), 70, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.8] }, { lines: [lines(e, 0.9, 'rgba(30,28,26,0.45)', true)] })]; },
-        () => [stand(R * 1.2), sphere(x, y - R * 2.1, R)],
-        () => { const ribs = []; for (let q = 1; q < 4; q++) ribs.push(arc(x, y, R * 1.5 * q / 4, R * 1.5, Math.PI, TAU, 24)); return [L(arc(x, y, R * 1.5, R * 1.5, Math.PI, TAU, 40).concat([[x - R * 1.5, y]]), 222, { ang: 180, a: [0.05, 0.6] }, { lines: [lines(ribs, 0.8, 'rgba(30,28,26,0.35)')] }), sphere(x + R * 0.1, y - R * 0.55, R * 0.45, 240)]; },
-        () => crystal(x, y - R * 1.5, R * 1.1, R * 2.8),
-        () => [gridSphere(x, y - R * 1.05, R * 1.05)],
-        () => { const s = R * 1.6, pins = []; for (let q = 0; q < 5; q++) { const o = x - s / 2 + s * (q + 0.5) / 5; pins.push(rrect(o - s * 0.04, y - s - s * 0.12, s * 0.08, s * 0.12, 1), rrect(o - s * 0.04, y - s * 0.02, s * 0.08, s * 0.1, 1)); } return [L(pins, 140, null), L(rrect(x - s / 2, y - s * 1.02, s, s, s * 0.08), 66, { ang: 45, a: [0.15, 0.85] }), L(rrect(x - s * 0.25, y - s * 0.77, s * 0.5, s * 0.5, s * 0.04), 210, { ang: 45, a: [0, 0.5] })]; },
-      ];
-      return opts[k % opts.length]();
-    }
-    if (set === 'code') {
-      if (k % 3 === 2) return crystal(x, y - R * 1.5, R * 1.1, R * 2.8);
-      const n = 1 + (k % 3), out = [];
-      for (let q = 0; q < n; q++) out.push(...cube(x, y - R * 1.5 - q * R * 1.15, R * 0.9));
-      return out;
-    }
-    // misc: flowers, dandelions, a moon in the sky
-    if (k % 3 === 0) return [L(ribbon([[x, y], [x - R * 0.2, y - R * 1.2], [x, y - R * 2.2]], 2.5, 1.5, 0), 70, null), L(leaf(x, y - R * 2.2, x - R * 0.8, y - R * 3.2, R * 0.32), 230, { ang: 300, a: [0.02, 0.55] }), L(leaf(x, y - R * 2.2, x + R * 0.8, y - R * 3.2, R * 0.32), 170, { ang: 240, a: [0.1, 0.7] }), L(leaf(x, y - R * 2.2, x, y - R * 3.5, R * 0.3), 205, { ang: 270, a: [0.05, 0.6] })];
-    if (k % 3 === 1) { const d = []; for (let ring = 1; ring <= 2; ring++) { const n = 6 * ring + 2; for (let i = 0; i < n; i++) { const t = (i / n) * TAU + ring; d.push(circle(x + R * 0.45 * ring * Math.cos(t), y - R * 2.4 + R * 0.45 * ring * Math.sin(t), Math.max(1.2, R * 0.12), 10)); } } return [L([[x, y], [x, y - R * 2.4], [x + 0.5, y]], null, null, { lines: [lines([[[x, y], [x + R * 0.1, y - R * 1.2], [x, y - R * 2.4]]], 1, 'rgba(30,28,26,0.5)', true)] }), L(d, 60, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.8] })]; }
-    return [L(circle(x, y - R * 3.2, R), 206, { ang: 45, a: [0.05, 0.75] }, { cut: [circle(x + R * 0.42, y - R * 3.5, R * 0.88)] })];
-  }
-  function landscape(bc, wide) {
-    const B = docRect(bc), set = bc.dataset.set, W = document.documentElement.clientWidth;
-    const r = rng({ research: 3, code: 5, misc: 7 }[set] || 1);
-    const xa = wide ? Math.max(0, B.l - 60) : 0, xb = W, ground = B.t + B.h * (wide ? 0.8 : 0.72);
-    const base = wide ? 40 : 30, grow = wide ? 210 : 120;
-    const hAt = x => base + grow * Math.pow(Math.max(0, (x - xa) / (xb - xa)), 1.5);
-    const back = ridgeLine(r, xa, xb, ground, x => hAt(x) * 1.15, wide ? 90 : 60, 0.55);
-    const mid = ridgeLine(r, xa, xb, ground, x => hAt(x) * 0.85, wide ? 70 : 46, 0.45);
-    const front = ridgeLine(r, xa, xb, ground + 4, x => hAt(x) * 0.42, wide ? 60 : 40, 0.5);
-    const flanks = []; for (let i = 1; i < mid.length - 1; i += 2) { const p = mid[i], q = mid[i + 1] || p; flanks.push([p, [p[0] + (q[0] - p[0]) * 0.35, p[1] + (q[1] - p[1]) * 0.6]]); }
-    pieces.push({ d: 0, layers: [L(back, 230, { ang: 0, a: [0.0, 0.3] })] });
-    pieces.push({ d: 0, layers: [L(mid, 196, { ang: 0, a: [0.03, 0.48] }, { lines: [lines(flanks, 0.9, 'rgba(255,255,255,0.45)')] })] });
-    pieces.push({ d: 0, layers: [L(front, 150, { ang: 90, a: [0.1, 0.6] })] });
-    // themed objects standing on the front ridge, growing to the right
-    const fr = wide ? [0.42, 0.53, 0.63, 0.73, 0.83, 0.93] : [0.12, 0.38, 0.64, 0.9];
-    fr.forEach((f, k) => {
-      const x = xa + (xb - xa) * f, y = yOn(front, x) + 2, R = (wide ? 11 : 9) + (wide ? 34 : 16) * Math.pow(f, 1.5);
-      pieces.push({ d: 0, layers: themed(set, k, x, y, R).flat() });
+  // ---------- About: grid and head as ONE artwork (wide screens) ----------
+  const HEADC = [480, 228, 400, 228, 352, 270, 346, 335, 343, 352, 340, 365, 338, 378,
+    334, 392, 326, 410, 314, 428, 302, 440, 296, 448, 300, 455, 306, 462, 318, 464, 330, 462,
+    332, 470, 330, 476, 330, 480, 322, 486, 322, 492, 334, 494, 330, 500, 326, 508, 334, 514,
+    340, 520, 334, 532, 336, 545, 338, 560, 360, 572, 392, 576, 398, 600, 400, 640, 396, 700,
+    392, 760, 380, 800, 380, 800, 480, 800, 560, 800, 600, 800, 606, 720, 612, 650, 650, 600,
+    700, 540, 712, 400, 672, 310, 632, 236, 560, 222, 480, 228];
+  const HEAD = bez(HEADC);
+  const lineLayer = (pls, w, c) => L([pls[0][0], pls[0][1] || pls[0][0], [pls[0][0][0] + 0.5, pls[0][0][1]]], null, null, { lines: [lines(pls, w, c, true)] });
+  const dashed = (a, b, on = 5, off = 5) => { const out = [], L0 = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L0, uy = (b[1] - a[1]) / L0; for (let d = 0; d < L0; d += on + off) out.push([[a[0] + ux * d, a[1] + uy * d], [a[0] + ux * Math.min(L0, d + on), a[1] + uy * Math.min(L0, d + on)]]); return out; };
+
+  function aboutArt(A) {
+    const W = document.documentElement.clientWidth, m = 58;
+    const x0 = A.l - m, x1 = W - 22, y0 = A.t - m, y1 = A.b + m, Hd = y1 - y0;
+    // head size: as tall as the grid allows, but it must leave room for the projection rays
+    let s = (Hd * 0.86) / 572;
+    s = Math.min(s, (x1 - A.r - 150) / 520);
+    if (s < 0.5) { aboutGrid(A, true); return; }
+    const hx = x1 - 60 - 210 * s, hy = y1 - 18;
+    const X = lx => hx + (lx - 472) * s, Y = ly => hy - (800 - ly) * s;
+    const C = [X(490), Y(470)], Rh = 300 * s;
+    // grid: flat behind the card, bending outwards around the head (a lens in a curved space)
+    const P = (u, v) => {
+      let x = x0 + u * (x1 - x0) + 22 * Math.sin(Math.PI * v) * (u < 0.5 ? -1 : 0.4) * (1 - u) + 5 * Math.sin(TAU * v + 3 * u);
+      let y = y0 + v * Hd + 22 * Math.sin(Math.PI * Math.min(1, u * 2.2)) * (2 * v - 1) + 5 * Math.sin(TAU * u + 2 * v);
+      const dx = x - C[0], dy = y - C[1], d = Math.hypot(dx, dy) || 1, push = Rh * 0.55 * Math.exp(-Math.pow(d / (Rh * 1.25), 2));
+      return [x + dx / d * push, y + dy / d * push * 0.8];
+    };
+    const edge = [], N = 90;
+    for (let i = 0; i <= N; i++) edge.push(P(i / N, 0));
+    for (let i = 0; i <= N; i++) edge.push(P(1, i / N));
+    for (let i = N; i >= 0; i--) edge.push(P(i / N, 1));
+    for (let i = N; i >= 0; i--) edge.push(P(0, i / N));
+    const nu = Math.round((x1 - x0) / 44), nv = Math.round(Hd / 44), grid = [];
+    for (let k = 1; k < nu; k++) { const a = []; for (let i = 0; i <= N; i++) a.push(P(k / nu, i / N)); grid.push(a); }
+    for (let k = 1; k < nv; k++) { const b = []; for (let i = 0; i <= N; i++) b.push(P(i / N, k / nv)); grid.push(b); }
+    pieces.push({ d: 0, layers: [L(edge, 241, { ang: 60, a: [0.0, 0.14] }, { lines: [lines(grid, 0.8, 'rgba(30,28,26,0.2)'), lines([edge], 1, 'rgba(30,28,26,0.32)', true)] })] });
+    const o = P(0, 1), ex = P(0.16, 1), ey = P(0, 0.62);
+    const ax = (a, b) => L(arrow(a[0], a[1], b[0], b[1], 14), 40, null, { lines: [lines([[a, b]], 1.5, 'rgba(30,28,26,0.8)', true)] });
+    pieces.push({ d: 0, layers: [ax(o, ex), ax(o, ey), L(circle(o[0], o[1], 5), 40, null)] });
+    // the head sits ON the grid: opaque, outlined, with level lines, so the face reads clearly
+    const headPts = HEAD.map(([x, y]) => [X(x), Y(y)]);
+    const iso = []; for (let k = 0; k < 9; k++) iso.push(ellipse(X(530), Y(430), (30 + 30 * k) * s, (40 + 38 * k) * s, -0.2));
+    pieces.push({ d: 0, drift: [30, -30], layers: [
+      L(headPts.map(([x, y]) => [x + 10, y + 12]), 60, null, { op: 0.18 }),
+      L(headPts, 236, { ang: 15, a: [0.0, 0.5] }, { lines: [lines(iso, 0.9, 'rgba(255,255,255,0.75)'), lines([headPts], 1.6, 'rgba(30,28,26,0.75)', true)] }),
+      ...eye(X(372), Y(380), 40 * s, -3),
+    ] });
+    pieces.push({ d: 0, drift: [10, -90], layers: [L(ellipse(X(490), Y(210), 72 * s, 18 * s), 196, { ang: 90, a: [0.1, 0.7] }), L(ellipse(X(494), Y(177), 48 * s, 16 * s), 140, { ang: 80, a: [0.15, 0.8] }), L(circle(X(492), Y(141), 22 * s), 236, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] })] });
+    // projection rays: grid nodes just right of the card -> points on the face
+    const FACE = [[346, 318], [372, 380], [298, 452], [322, 488], [332, 548]];
+    const xr = A.r + 34, rays = [], heads = [], nodes = [];
+    FACE.forEach(([fx, fy], k) => {
+      const a = [xr, A.t + A.h * (0.2 + 0.15 * k)], b = [X(fx) - 4, Y(fy)];
+      const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), e = [b[0] - 10 * Math.cos(ang), b[1] - 10 * Math.sin(ang)];
+      rays.push(...dashed(a, e)); heads.push(arrow(a[0], a[1], b[0], b[1], 11)); nodes.push(circle(a[0], a[1], 3.6, 12));
     });
-    // a calm arc of sparkles in the sky above the ridge
-    for (let k = 0; k < (wide ? 7 : 4); k++) {
-      const f = 0.35 + 0.6 * (k / 6), x = xa + (xb - xa) * f, y = ground - hAt(x) * 1.45 - 20 - 18 * Math.sin(Math.PI * f), s = 3 + 7 * f;
-      pieces.push({ d: 0, layers: k % 2 ? [L(circle(x, y, s * 0.45, 12), 90, null)] : crystal(x, y, s, s * 2.4) });
+    pieces.push({ d: 0, layers: [lineLayer(rays, 1.1, 'rgba(30,28,26,0.55)'), L(heads, 40, null), L(nodes, 40, null)] });
+    // grid nodes along the top edge lift off into a ring of growing spheres (cameras) around the head
+    const top = []; for (let k = 0; k <= 10; k++) { const t = Math.PI * (1.2 + 0.62 * k / 10); top.push([X(470) + 300 * s * Math.cos(t), Y(470) + 330 * s * Math.sin(t)]); }
+    const startN = [xr, y0 + 6];
+    pieces.push({ d: 0, drift: [0, -60], layers: [lineLayer([[startN, ...top]], 1, 'rgba(30,28,26,0.35)')] });
+    top.forEach(([x, y], k) => {
+      const r = 3 + 12 * s * Math.pow(k / 10, 1.2);
+      pieces.push({ d: 0, drift: [(k - 6) * 12, -60 - k * 6], layers: [k < 4 ? L(circle(x, y, r), 60, null) : L(circle(x, y, r), 70, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.8] })] });
+    });
+    // ... and at the bottom right they condense into spheres resting on the grid
+    [[720, 750, 50, 1], [810, 780, 26, 0], [300, 790, 16, 0]].forEach(([lx, ly, r, gsph], k) => {
+      const x = X(lx), y = Y(ly), R = r * s;
+      if (x + R > x1 - 6) return;
+      pieces.push({ d: 0, drift: [40 + k * 30, 40], layers: gsph ? [gridSphere(x, y - R, R)] : [L(circle(x, y - R, R), 234, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] })] });
+    });
+    // keyword ribbon along the bottom edge of the grid
+    const rb = bez([A.r + 40, y1 + 6, X(380), y1 + 30, X(560), y1 - 10, x1 - 12, y1 + 12]);
+    pieces.push({ d: 0, layers: [L(ribbon(rb, 26, 26, 0), 52, { ang: 90, a: [0.2, 0.6] }), L([rb[0], rb[1]], null, null, { text: { line: rb, str: 'virtual avatars · generative models · dynamic 3D', size: 17, color: 'rgba(246,243,236,0.95)', spacing: 1 } })] });
+  }
+
+  // ---------- banners: a "mountain range" composed of the artworks' own objects ----------
+  function headIcon(x, yb, R) {
+    const h = 2.3 * R, s = h / 572, pts = HEAD.map(([px, py]) => [x + (px - 472) * s, yb - (800 - py) * s]);
+    return { h, layers: [L(pts, 230, { ang: 15, a: [0, 0.55] }, { lines: [lines([pts], 1, 'rgba(30,28,26,0.6)', true)] }), L(circle(x + (366 - 472) * s, yb - (800 - 382) * s, Math.max(1.4, 14 * s)), 30, null)] };
+  }
+  const OBJ = {
+    head: headIcon,
+    sphere: (x, yb, R) => ({ h: 2 * R, layers: [L(circle(x, yb - R, R), 234, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] })] }),
+    dark: (x, yb, R) => ({ h: 1.8 * R, layers: [L(circle(x, yb - 0.9 * R, 0.9 * R), 66, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.9] }, { lines: [lines([circle(x, yb - 0.9 * R, 0.62 * R)], 0.8, 'rgba(255,255,255,0.35)')] })] }),
+    grid: (x, yb, R) => ({ h: 2 * R, layers: [gridSphere(x, yb - R, R)] }),
+    points: (x, yb, R) => ({ h: 2 * R, layers: [L(circle(x, yb - R, R), 236, { rad: [0.33, 0.3], r: 1.05, a: [0, 0.55] }, { dots: fibSphere(x, yb - R, R, Math.round(40 + R * 4)) })] }),
+    crystal: (x, yb, R) => ({ h: 2.8 * R, layers: crystal(x, yb - 1.4 * R, 1.1 * R, 2.8 * R) }),
+    camera: (x, yb, R) => { const w = 1.9 * R, h = 1.2 * R, by = yb - h; return { h: h + 0.15 * R, layers: [
+      L(rrect(x - w / 2, by, w, h, 0.18 * R), 70, { ang: 90, a: [0.1, 0.85] }),
+      L(rrect(x - 0.35 * R, by - 0.2 * R, 0.7 * R, 0.25 * R, 0.08 * R), 110, null),
+      L(circle(x - 0.1 * R, by + h / 2, 0.42 * R), 214, { rad: [0.35, 0.3], r: 1, a: [0, 0.8] }, { lines: [lines([circle(x - 0.1 * R, by + h / 2, 0.24 * R)], 0.8, 'rgba(30,28,26,0.5)')] }),
+      lineLayer([[[x - w / 2, by + h * 0.35], [x - w / 2 - 1.3 * R, by - 0.1 * R]], [[x - w / 2, by + h * 0.65], [x - w / 2 - 1.3 * R, by + h + 0.2 * R]]], 0.8, 'rgba(30,28,26,0.4)')] }; },
+    frame: (x, yb, R) => { const o = [x - 0.5 * R, yb - 0.3 * R], ax = (b) => L(arrow(o[0], o[1], b[0], b[1], 0.35 * R), 40, null, { lines: [lines([[o, b]], 1.2, 'rgba(30,28,26,0.8)', true)] });
+      return { h: 2.1 * R, layers: [ax([x + 1.1 * R, o[1]]), ax([o[0], yb - 2.1 * R]), ax([x - 1.3 * R, yb + 0.25 * R]), L(circle(o[0], o[1], 0.16 * R), 40, null), L(circle(x + 0.35 * R, yb - 1.2 * R, 0.14 * R), 120, null), lineLayer(dashed([x + 0.35 * R, yb - 1.2 * R], [x + 0.35 * R, o[1]], 3, 3), 0.8, 'rgba(30,28,26,0.5)')] }; },
+    net: (x, yb, R) => { const cols = [[-1, [-0.5, 0.5]], [0, [-1, 0, 1]], [1, [-0.5, 0.5]]], nodes = [], e = [];
+      cols.forEach(([c, rows]) => rows.forEach(r0 => nodes.push([x + c * 0.9 * R, yb - R - r0 * 0.75 * R, c])));
+      nodes.forEach(a => nodes.forEach(b => { if (b[2] === a[2] + 1) e.push([[a[0], a[1]], [b[0], b[1]]]); }));
+      return { h: 2.1 * R, layers: [L(nodes.map(([a, b]) => circle(a, b, 0.24 * R)), 70, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.8] }, { lines: [lines(e, 0.8, 'rgba(30,28,26,0.4)', true)] })] }; },
+    splats: (x, yb, R) => { const r = rng(Math.round(x * 7 + yb)), lay = [];
+      for (let k = 0; k < 6; k++) lay.push(L(ellipse(x + (r() - 0.5) * 1.1 * R, yb - R + (r() - 0.5) * 0.9 * R, (0.3 + 0.35 * r()) * R, (0.14 + 0.16 * r()) * R, r() * Math.PI), [234, 196, 150, 104][k % 4], { rad: [0.4, 0.4], r: 1, a: [0, 0.7] }, { op: 0.85 }));
+      return { h: 2 * R, layers: lay }; },
+    dome: (x, yb, R) => { const ribs = []; for (let q = 1; q < 4; q++) ribs.push(arc(x, yb, 1.3 * R * q / 4, 1.3 * R, Math.PI, TAU, 24)); ribs.push([[x, yb - 1.3 * R], [x, yb]]);
+      return { h: 1.3 * R, layers: [L(arc(x, yb, 1.3 * R, 1.3 * R, Math.PI, TAU, 40).concat([[x - 1.3 * R, yb]]), 222, { ang: 180, a: [0.05, 0.6] }, { lines: [lines(ribs, 0.8, 'rgba(30,28,26,0.35)')] }), L(circle(x, yb - 0.45 * R, 0.4 * R), 240, { rad: [0.35, 0.3], r: 1, a: [0, 0.8] })] }; },
+    cube: (x, yb, R) => ({ h: 1.9 * R, layers: cube(x, yb - 1.45 * R, 0.95 * R) }),
+    chip: (x, yb, R) => { const sz = 1.5 * R, pins = []; for (let q = 0; q < 4; q++) { const o = x - sz / 2 + sz * (q + 0.5) / 4; pins.push(rrect(o - sz * 0.05, yb - sz - sz * 0.14, sz * 0.1, sz * 0.14, 1), rrect(o - sz * 0.05, yb - sz * 0.02, sz * 0.1, sz * 0.12, 1)); }
+      return { h: sz * 1.14, layers: [L(pins, 140, null), L(rrect(x - sz / 2, yb - sz, sz, sz * 0.98, sz * 0.08), 66, { ang: 45, a: [0.15, 0.85] }), L(rrect(x - sz * 0.25, yb - sz * 0.75, sz * 0.5, sz * 0.5, sz * 0.04), 210, { ang: 45, a: [0, 0.5] })] }; },
+    gear: (x, yb, R) => ({ h: 2 * R, layers: [L(gear(x, yb - R, R, 9), 176, { ang: 60, a: [0.1, 0.7] }, { cut: [circle(x, yb - R, 0.36 * R)] })] }),
+    flower: (x, yb, R) => ({ h: 2.6 * R, layers: [L(ribbon([[x, yb], [x - 0.2 * R, yb - 1.2 * R], [x, yb - 1.8 * R]], 2.2, 1.4, 0), 70, null), L(leaf(x, yb - 1.8 * R, x - 0.8 * R, yb - 2.6 * R, 0.3 * R), 230, { ang: 300, a: [0.02, 0.55] }), L(leaf(x, yb - 1.8 * R, x + 0.8 * R, yb - 2.6 * R, 0.3 * R), 170, { ang: 240, a: [0.1, 0.7] }), L(leaf(x, yb - 1.8 * R, x, yb - 2.9 * R, 0.28 * R), 205, { ang: 270, a: [0.05, 0.6] })] }),
+    dandelion: (x, yb, R) => { const d = []; for (let ring = 1; ring <= 2; ring++) { const n = 6 * ring + 2; for (let i = 0; i < n; i++) { const t = (i / n) * TAU + ring; d.push(circle(x + 0.42 * R * ring * Math.cos(t), yb - 2 * R + 0.42 * R * ring * Math.sin(t), Math.max(1.1, 0.11 * R), 10)); } }
+      return { h: 2.9 * R, layers: [lineLayer([[[x, yb], [x + 0.1 * R, yb - R], [x, yb - 2 * R]]], 1, 'rgba(30,28,26,0.5)'), L(d, 60, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.8] })] }; },
+    moon: (x, yb, R) => ({ h: 2 * R, layers: [L(circle(x, yb - R, R), 206, { ang: 45, a: [0.05, 0.75] }, { cut: [circle(x + 0.42 * R, yb - 1.3 * R, 0.88 * R)] })] }),
+    stone: (x, yb, R) => ({ h: 0.8 * R, layers: [L(ellipse(x, yb - 0.4 * R, 1.1 * R, 0.4 * R), 150, { ang: 90, a: [0.1, 0.75] })] }),
+    drop: (x, yb, R) => ({ h: 1.6 * R, layers: [L(drop(x, yb - 1.1 * R, 0.4 * R, 1.1 * R), 96, { ang: 90, a: [0.2, 0.75] })] }),
+  };
+  // composite objects for the summits
+  OBJ.tower = (x, yb, R) => { const lay = []; for (let q = 0; q < 3; q++) lay.push(...cube(x, yb - 1.45 * R * 0.62 - q * 1.08 * R * 0.62 * 1.0 - q * 0.0, 0.62 * R)); return { h: 3 * 0.62 * R * 1.08 + 0.7 * R, layers: lay }; };
+  OBJ.cairn = (x, yb, R) => { const lay = [], st = [[1.0, 0.36], [0.78, 0.3], [0.56, 0.26]]; let y = yb;
+    st.forEach(([w, h], q) => { lay.push(L(ellipse(x, y - h * R, w * R, h * R), [196, 140, 176][q], { ang: 90, a: [0.1, 0.75] })); y -= 2 * h * R * 0.92; });
+    lay.push(L(circle(x, y - 0.3 * R, 0.3 * R), 236, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] })); return { h: yb - y + 0.6 * R, layers: lay }; };
+  const WID = { head: 1.4, sphere: 2, dark: 1.8, grid: 2, points: 2, crystal: 1.1, camera: 2.4, frame: 2.4, net: 2.3, splats: 2, dome: 2.6, cube: 1.7, chip: 1.5, gear: 2, flower: 1.6, dandelion: 1.7, moon: 2, stone: 2.2, drop: 0.8, tower: 1.1, cairn: 2 };
+  // summits (tall) and foothills (small, in front) per section, drawn from that section's artworks
+  const RANGE = {
+    research: { hero: ['dome', 'head', 'grid', 'crystal', 'net', 'head', 'points', 'dome', 'crystal', 'splats'], foot: ['camera', 'sphere', 'splats', 'frame', 'dark', 'points'] },
+    code: { hero: ['tower', 'points', 'chip', 'crystal', 'gear', 'tower', 'net', 'crystal'], foot: ['cube', 'chip', 'sphere', 'gear'] },
+    misc: { hero: ['cairn', 'flower', 'moon', 'dandelion', 'cairn', 'flower', 'dark', 'dandelion'], foot: ['stone', 'sphere', 'drop', 'stone'] },
+  };
+  const hOf = kind => OBJ[kind](0, 0, 1).h;
+  function objectRange(bc, wide) {
+    const B = docRect(bc), set = bc.dataset.set, kit = RANGE[set] || RANGE.research, W = document.documentElement.clientWidth;
+    const r = rng({ research: 3, code: 5, misc: 7 }[set] || 1);
+    const xa = wide ? B.l + 0.5 * B.w : 8, xb = W - 6, ground = B.t + B.h * (wide ? 0.8 : 0.72);
+    const Hmin = wide ? 50 : 34, Hmax = wide ? 270 : 120;
+    const env = f => Hmin + (Hmax - Hmin) * Math.pow(f, 1.25);
+    const back = [], front = [], foot = [];
+    let x = xa, k = 0;
+    while (x < xb + 20) {
+      const f = Math.min(1, Math.max(0, (x - xa) / (xb - xa))), kind = kit.hero[k % kit.hero.length];
+      const Hp = env(f) * (0.72 + 0.4 * r()), R = Hp / hOf(kind), w = WID[kind] * R;
+      if (x + w > xb + 0.25 * w) break;
+      (k % 2 ? back : front).push([kind, x + w / 2, R]);
+      x += w * (k % 2 ? 0.55 : 0.7); k++;
     }
+    // foothills between the summits
+    for (let q = 0; q + 1 < front.length + back.length; q++) {
+      const fx = xa + (xb - xa) * ((q + 0.5) / (front.length + back.length)), f = (fx - xa) / (xb - xa), kind = kit.foot[q % kit.foot.length];
+      foot.push([kind, fx + (r() - 0.5) * 30, (env(f) * 0.22) / hOf(kind)]);
+    }
+    for (const [kind, cx, R] of back) pieces.push({ d: 0, alpha: 0.5, layers: OBJ[kind](cx, ground - 4, R).layers });
+    for (const [kind, cx, R] of front) pieces.push({ d: 0, layers: OBJ[kind](cx, ground, R).layers });
+    for (const [kind, cx, R] of foot) pieces.push({ d: 0, layers: OBJ[kind](cx, ground + 2, R).layers });
+    pieces.push({ d: 0, layers: [lineLayer([[[xa - 40, ground + 3], [xb, ground + 3]]], 1, 'rgba(30,28,26,0.35)')] });
   }
 
   function build() {
     pieces = [];
     const wide = innerWidth >= 1000;
     const aboutEl = document.querySelector('.about-card');
-    if (aboutEl) aboutGrid(docRect(aboutEl), wide);
-    document.querySelectorAll('canvas.orn.banner[data-set]').forEach(bc => landscape(bc, wide));
+    if (aboutEl) { if (wide) aboutArt(docRect(aboutEl)); else aboutGrid(docRect(aboutEl), false); }
+    document.querySelectorAll('canvas.orn.banner[data-set]').forEach(bc => objectRange(bc, wide));
     if (CFG.streams && innerWidth >= 1100) buildStreams(docRect(aboutEl));
     const r = rng(1);
     pieces.forEach(p => prepare(p, r));
@@ -209,9 +300,14 @@
     for (const p of pieces) {
       if (p.b[3] < v0 || p.b[1] > v1) { if (p.sprite && (p.b[3] < scrollY - 4 * H || p.b[1] > scrollY + 5 * H)) p.sprite = null; continue; }
       if (!p.sprite) bake(p, 1);
-      if (p.b[3] < scrollY || p.b[1] > scrollY + H) continue;
+      if (p.b[3] + 400 < scrollY || p.b[1] - 400 > scrollY + H) continue;
+      let ox = 0, oy = 0, a = p.alpha ?? 1;
+      if (p.drift) { const t = Math.min(1, scrollY / (0.75 * H)), e = t * t; ox = p.drift[0] * e * 3; oy = p.drift[1] * e * 3; a *= 1 - 0.85 * e; }
+      if (a < 0.01) continue;
+      g.globalAlpha = a;
       g.setTransform(D, 0, 0, D, 0, 0);
-      g.drawImage(p.sprite, p.b[0] - scrollX, p.b[1] - scrollY, p.b[2] - p.b[0], p.b[3] - p.b[1]);
+      g.drawImage(p.sprite, p.b[0] - scrollX + ox, p.b[1] - scrollY + oy, p.b[2] - p.b[0], p.b[3] - p.b[1]);
+      g.globalAlpha = 1;
     }
     requestAnimationFrame(frame);
   }
