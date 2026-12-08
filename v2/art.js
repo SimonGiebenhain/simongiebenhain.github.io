@@ -231,7 +231,7 @@
       392, 760, 380, 800, 380, 800, 500, 800, 640, 800, 640, 800, 646, 700, 648, 500, 640, 360,
       630, 270, 560, 228, 480, 228]);
     const iso = []; for (let k = 0; k < 10; k++) iso.push(ellipse(520, 420, 30 + 28 * k, 40 + 36 * k, -0.2));
-    P.push({ d: 0.6, layers: [L(head, 233, { ang: 15, a: [0.0, 0.58] }, { lines: [lines(iso, 0.9, 'rgba(255,255,255,0.7)')] })] });
+    P.push({ id: 'head', d: 0.6, layers: [L(head, 233, { ang: 15, a: [0.0, 0.58] }, { lines: [lines(iso, 0.9, 'rgba(255,255,255,0.7)')] })] });
     P.push({ d: 0.85, layers: eye(372, 380, 40, -3) });
     P.push({ d: 0.7, layers: [L(ellipse(490, 210, 72, 18), 196, { ang: 90, a: [0.1, 0.7] }), L(ellipse(494, 177, 48, 16), 140, { ang: 80, a: [0.15, 0.8] }), L(circle(492, 141, 22), 236, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] })] });
     P.push(banner(bez([430, 860, 560, 790, 640, 900, 760, 840, 840, 800, 900, 850, 990, 800]), 'virtual avatars · generative models · dynamic 3D', 0.5));
@@ -241,7 +241,7 @@
     P.push({ d: 0.8, layers: [gridSphere(800, 690, 72)] });
     P.push({ d: 0.4, layers: [L(drop(300, 845, 9, 26), 90, { ang: 90, a: [0.2, 0.7] }, { lines: [lines([ellipse(300, 905, 50, 9), ellipse(300, 905, 85, 15), ellipse(300, 905, 120, 21)], 0.9, 'rgba(30,28,26,0.38)', true)] })] });
     P.push({ d: 0.95, layers: [L([[948, 40], [949, 40], [949, 330], [948, 330]], 60, null), ...crystal(948, 130, 30, 76), ...crystal(948, 255, 22, 54)] });
-    return { pieces: P, seed: 11, intro: 'converge', outro: 'scatter' };
+    return { pieces: P, seed: 11, intro: 'converge', outro: 'scatter', ox: 110 };
   }
 
   function compResearch() {
@@ -502,15 +502,22 @@
     return grad;
   }
 
+  const SCR = {};
+  function scratch(cw, ch) {
+    if (!SCR.tmp) {
+      SCR.tmp = document.createElement('canvas'); SCR.t = SCR.tmp.getContext('2d', { willReadFrequently: true });
+      SCR.lay = document.createElement('canvas'); SCR.lg = SCR.lay.getContext('2d');
+    }
+    for (const c of [SCR.tmp, SCR.lay]) { if (c.width < cw || c.height < ch) { c.width = Math.max(c.width, cw); c.height = Math.max(c.height, ch); } }
+    for (const g of [SCR.t, SCR.lg]) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cw, ch); }
+    return { tmp: SCR.tmp, t: SCR.t, lay: SCR.lay, lg: SCR.lg };
+  }
   function bake(piece, k) {
     const s = k * DPR, [bx0, by0, bx1, by1] = piece.b;
     const cw = Math.max(1, Math.ceil((bx1 - bx0) * s)), ch = Math.max(1, Math.ceil((by1 - by0) * s));
     const out = document.createElement('canvas'); out.width = cw; out.height = ch;
     const g = out.getContext('2d');
-    const tmp = document.createElement('canvas'); tmp.width = cw; tmp.height = ch;
-    const t = tmp.getContext('2d', { willReadFrequently: true });
-    const lay = document.createElement('canvas'); lay.width = cw; lay.height = ch;
-    const lg = lay.getContext('2d');
+    const { tmp, t, lay, lg } = scratch(cw, ch);
     const T = [s, 0, 0, s, -bx0 * s, -by0 * s];
     const gs = Math.max(1, Math.round(DPR * 1.1));
     const ox = (Math.random() * NS) | 0, oy = (Math.random() * NS) | 0;
@@ -537,7 +544,7 @@
           }
         }
         t.putImageData(img, 0, 0);
-        lg.setTransform(1, 0, 0, 1, 0, 0); lg.drawImage(tmp, 0, 0); lg.setTransform(...T);
+        lg.setTransform(1, 0, 0, 1, 0, 0); lg.drawImage(tmp, 0, 0, cw, ch, 0, 0, cw, ch); lg.setTransform(...T);
       }
       if (l.dots) for (const [x, y, r, c] of l.dots) { lg.fillStyle = c; lg.beginPath(); lg.arc(x, y, r, 0, TAU); lg.fill(); }
       if (l.lines) for (const ln of l.lines) {
@@ -548,7 +555,7 @@
       if (l.text) textOnPath(lg, l.text);
       lg.restore();
       if (l.cutPath) { lg.globalCompositeOperation = 'destination-out'; lg.fill(l.cutPath); lg.globalCompositeOperation = 'source-over'; }
-      g.globalAlpha = l.op ?? 1; g.drawImage(lay, 0, 0); g.globalAlpha = 1;
+      g.globalAlpha = l.op ?? 1; g.drawImage(lay, 0, 0, cw, ch, 0, 0, cw, ch); g.globalAlpha = 1;
     }
     piece.sprite = out;
   }
@@ -558,8 +565,8 @@
   comps.forEach((c, i) => {
     const r = rng(c.seed);
     c.sparkles = makeSparkles(c.seed * 7 + 1);
-    for (const p of c.pieces) prepare(p, r);
-    for (const p of c.sparkles) prepare(p, r);
+    for (const p of c.pieces) { prepare(p, r); p.ox = c.ox || 0; }
+    for (const p of c.sparkles) { prepare(p, r); p.ox = c.ox || 0; }
     c.baked = false;
     c.index = i;
   });
@@ -585,13 +592,17 @@
     for (const p of c.sparkles) bake(p, bakeK);
     c.baked = true;
   }
-  function pumpBakes(currentIdx) {
-    // bake the visible composition synchronously, the rest one per idle slot
-    const cur = comps[currentIdx];
+  function pumpBakes(ci) {
+    // keep sprites only for the current composition and its neighbours (bounded canvas memory)
+    comps.forEach((c, i) => {
+      if (Math.abs(i - ci) > 1 && c.baked) { for (const p of c.pieces) p.sprite = null; for (const p of c.sparkles) p.sprite = null; c.baked = false; }
+    });
+    const cur = comps[ci];
     if (cur && !cur.baked) bakeComp(cur);
-    const next = bakeQueue.find(c => !c.baked);
-    if (next) (window.requestIdleCallback || setTimeout)(() => { if (!next.baked) bakeComp(next); });
+    const next = [comps[ci + 1], comps[ci - 1]].find(c => c && !c.baked);
+    if (next && !pumpBakes.busy) { pumpBakes.busy = true; (window.requestIdleCallback || setTimeout)(() => { if (!next.baked) bakeComp(next); pumpBakes.busy = false; }); }
   }
+
 
   // ---------- scroll choreography ----------
   let sections = [];
@@ -640,8 +651,43 @@
   addEventListener('pointermove', e => { tmx = (e.clientX / W) * 2 - 1; tmy = (e.clientY / H) * 2 - 1; }, { passive: true });
 
   function drawPiece(g, p, s, time, isSpark) {
+    const X = xform(p, s, time, isSpark);
+    if (!X || !p.sprite) return;
+    const [bx0, by0, bx1, by1] = p.b;
+    g.globalAlpha = X.a;
+    g.setTransform(DPR, 0, 0, DPR, 0, 0);
+    g.translate(X.x, X.y);
+    g.rotate(X.rot);
+    g.scale(X.sc * layout.k, X.sc * layout.k);
+    g.drawImage(p.sprite, bx0 - p.cx, by0 - p.cy, bx1 - bx0, by1 - by0);
+  }
+  // local composition point -> screen point, following a piece's current transform
+  function toScreen(p, X, lx, ly) {
+    const k = layout.k * X.sc, c = Math.cos(X.rot), s = Math.sin(X.rot), dx = (lx - p.cx) * k, dy = (ly - p.cy) * k;
+    return [X.x + c * dx - s * dy, X.y + s * dx + c * dy];
+  }
+  // projection arrows from the About grid (docart.js anchors) onto the face profile
+  const FACE = [[346, 318], [338, 384], [298, 450], [322, 486], [330, 548]];
+  function drawProjections(s, time) {
+    const D = window.__docart, head = comps[0].pieces.find(p => p.id === 'head');
+    if (!D || !D.anchors || !head || !layout.wide) return;
+    const X = xform(head, s, time, false); if (!X) return;
+    const a = X.a * (1 - clamp(s.scatter * 1.6)); if (a < 0.02) return;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = a;
+    ctx.strokeStyle = 'rgba(30,28,26,0.5)'; ctx.fillStyle = 'rgba(30,28,26,0.75)'; ctx.lineWidth = 1;
+    D.anchors.forEach(([ax, ay], i) => {
+      const sx = ax - scrollX, sy = ay - scrollY, [fx, fy] = toScreen(head, X, ...FACE[i % FACE.length]);
+      const ang = Math.atan2(fy - sy, fx - sx), ex = fx - Math.cos(ang) * 6, ey = fy - Math.sin(ang) * 6;
+      ctx.setLineDash([4, 5]); ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx - 9 * Math.cos(ang - 0.4), fy - 9 * Math.sin(ang - 0.4)); ctx.lineTo(fx - 9 * Math.cos(ang + 0.4), fy - 9 * Math.sin(ang + 0.4)); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx, sy, 3, 0, Math.PI * 2); ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function xform(p, s, time, isSpark) {
     const { cx, cy, k } = layout;
-    let x = p.cx - 500, y = p.cy - 500;
+    let x = p.cx - 500 + (layout.wide ? p.ox : 0), y = p.cy - 500;
     const sc0 = s.scatter, co = s.collapse;
     const fly = isSpark ? 120 + 260 * p.d : p.fly;
     x += p.dir[0] * fly * sc0; y += p.dir[1] * fly * sc0;
@@ -662,14 +708,8 @@
       a *= smooth(p.th, p.th + 0.12, level);
       if (!reduceMotion) a *= 0.75 + 0.25 * Math.sin(time * 0.0012 * p.fr + p.ph);
     }
-    if (a <= 0.004 || !p.sprite) return;
-    const [bx0, by0, bx1, by1] = p.b;
-    g.globalAlpha = a;
-    g.setTransform(DPR, 0, 0, DPR, 0, 0);
-    g.translate(cx + x * k, cy + s.dy + y * k);
-    g.rotate(rot);
-    g.scale(sc * k, sc * k);
-    g.drawImage(p.sprite, bx0 - p.cx, by0 - p.cy, bx1 - bx0, by1 - by0);
+    if (a <= 0.004) return null;
+    return { x: cx + x * k, y: cy + s.dy + y * k, rot, sc, a };
   }
 
   function frame(time) {
@@ -687,6 +727,7 @@
       for (const p of c.pieces) drawPiece(ctx, p, s, time, false);
       // every 4th sparkle floats in front of the page content
       c.sparkles.forEach((p, j) => drawPiece(fctx && j % 4 === 0 ? fctx : ctx, p, s, time, true));
+      if (i === 0) drawProjections(s, time);
     });
     ctx.globalAlpha = 1; if (fctx) fctx.globalAlpha = 1;
     requestAnimationFrame(frame);
