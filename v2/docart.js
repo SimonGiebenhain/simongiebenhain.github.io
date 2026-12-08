@@ -124,8 +124,9 @@
     const ax = (a, c) => L(arrow(a[0], a[1], c[0], c[1], 13), 40, null, { lines: [lines([[a, c]], 1.5, 'rgba(30,28,26,0.8)', true)] });
     pieces.push({ d: 0, layers: [ax(o, ex), ax(o, ey), L(circle(o[0], o[1], 4.5), 40, null)] });
     // head (original composition coordinates) placed to the right; everything of the first artwork returns around it
-    let s = Math.min((Hd * 0.8) / 572, (W - 26 - xr - 330) / (893 - 296 + 60));
-    if (s < 0.36) return;
+    // everything right of the grid scales together: bottleneck gap (190 s) + ray gap (140 s) + head and blobs (597 s)
+    let s = Math.min((Hd * 0.8) / 572, (W - 26 - xr) / 927, (W - 26 - xr - 160) / 597);
+    if (s < 0.3) return;
     const bx = xr + Math.max(150, 190 * s), by = y0 + 0.56 * Hd;           // the bottleneck
     const fx0 = bx + Math.max(100, 140 * s);
     const hx = fx0 + (472 - 296) * s, hy = Math.min(y1 + 20, by + 330 * s);
