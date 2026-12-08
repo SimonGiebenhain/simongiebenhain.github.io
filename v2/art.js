@@ -6,6 +6,11 @@
 (() => {
   'use strict';
   const TAU = Math.PI * 2;
+  // phone variants, chosen with ?m=N (prototype switch): 0 strips only, 1 fan-out across the page,
+  // 2 art bands between papers, 3 art in the right margin, 4 full-screen opening, 5 = 2 + 4
+  const MOB = +(new URLSearchParams(location.search).get('m') || window.MOBILE_MODE || 0);
+  document.documentElement.classList.add('m' + MOB);
+  const narrowFan = MOB === 1 || MOB === 3;
   const canvas = document.getElementById('art');
   const ctx = canvas.getContext('2d');
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -582,6 +587,7 @@
     const AC = window.ART_CONFIG || {};
     const S = wide ? Math.min(H * (AC.hScale || 1.12), W * (AC.wScale || 0.64)) : Math.min(W * 1.15, H * 0.85);
     layout = { cx: wide ? W * (AC.cx || 0.64) : W * 0.5, cy: H * 0.53, k: S / 1000, wide };
+    if (!wide && MOB === 3) layout = { cx: W * 0.96, cy: H * 0.5, k: (H * 0.8) / 1000, wide };
     document.documentElement.classList.toggle('art-narrow', !wide);
     if (Math.abs(layout.k - bakeK) / (bakeK || 1) > 0.12) {
       bakeK = layout.k * 1.1;
@@ -597,6 +603,7 @@
   function pumpBakes(ci) {
     // keep sprites only for the current composition and its neighbours (bounded canvas memory)
     comps.forEach((c, i) => {
+      if (!layout.wide && BANDS.length) return;
       if (Math.abs(i - ci) > 1 && c.baked) { for (const p of c.pieces) p.sprite = null; for (const p of c.sparkles) p.sprite = null; c.baked = false; }
     });
     const cur = comps[ci];
@@ -605,6 +612,35 @@
     if (next && !pumpBakes.busy) { pumpBakes.busy = true; (window.requestIdleCallback || setTimeout)(() => { if (!next.baked) bakeComp(next); pumpBakes.busy = false; }); }
   }
 
+
+  // ---------- phone art bands (variants 2 and 5) ----------
+  const BANDS = [];
+  if (MOB === 2 || MOB === 5) {
+    const zones = [...document.querySelectorAll('[data-comp]')];
+    const add = (before, ci) => { if (!before) return; const b = document.createElement('div'); b.className = 'artband'; b.dataset.band = ci; before.parentNode.insertBefore(b, before); BANDS.push(b); };
+    zones.forEach((el, i) => {
+      const pubs = el.querySelectorAll('.pub');
+      if (i === 1) add(pubs[2], 1);
+      if (i >= 2 && i <= 4) add(pubs[0], i);
+      if (i === 5) add(el.querySelector('.dataset') && el.querySelector('h3.tag'), 4);
+    });
+  }
+  function drawBands(time) {
+    if (layout.wide || !BANDS.length) return;
+    const keep = layout;
+    for (const el of BANDS) {
+      const r = el.getBoundingClientRect();
+      if (r.bottom < -250 || r.top > H + 250) continue;
+      const c = comps[+el.dataset.band];
+      if (!c.baked) bakeComp(c);
+      const mid = r.top + r.height / 2, off = clamp(Math.abs(mid - H * 0.5) / (H * 0.6));
+      layout = { cx: W / 2, cy: mid, k: Math.min(W * 0.95, r.height * 1.5) / 1000, wide: false };
+      const s = { scatter: 1.1 * ease(off), collapse: 0, alpha: 1 - 0.5 * ease(off), drift: 0, dy: 0 };
+      for (const p of c.pieces) if (p.d > 0.05 && !p.rib) drawPiece(ctx, p, s, time, false);
+      c.sparkles.forEach(p => drawPiece(ctx, p, s, time, true));
+    }
+    layout = keep;
+  }
 
   // ---------- scroll choreography ----------
   let sections = [];
@@ -639,8 +675,8 @@
       if (sec.banner) {
         const br = sec.banner.getBoundingClientRect();
         // fan-out runs while the banner travels from 75 % to 20 % of the screen height
-        const fan = layout.wide ? smooth(H * 0.75, H * 0.2, br.top) : 0;
-        const vis = smooth(H + 40, H - 80, br.top) * (layout.wide ? 1 : 1 - smooth(60, -br.height, br.top));
+        const fan = layout.wide || narrowFan ? smooth(H * 0.75, H * 0.2, br.top) : 0;
+        const vis = smooth(H + 40, H - 80, br.top) * (layout.wide || narrowFan ? 1 : 1 - smooth(60, -br.height, br.top));
         strip = { fan, vis, br };
         ein = 0;
       }
@@ -650,8 +686,9 @@
       const dy = (i === 0 || strip ? 0 : ein * travel) - eout * travel;
       const dip = (layout.wide ? 0.6 : 0) * Math.sin(Math.PI * outP) * (comps[i + 1] && sections[i + 1] && sections[i + 1].banner ? 1 : 0);
       let alpha = (i === 0 ? smooth(0, 0.6, inP) : smooth(0.0, 0.35, inP)) * (1 - smooth(0.65, 1, outP)) * (1 - dip);
-      if (strip) alpha = (layout.wide ? Math.max(strip.vis, smooth(0, 0.35, inP)) : strip.vis) * (1 - smooth(0.65, 1, outP));
-      if (!layout.wide && !strip) alpha = 0;
+      if (strip) alpha = (layout.wide || narrowFan ? Math.max(strip.vis, smooth(0, 0.35, inP)) : strip.vis) * (1 - smooth(0.65, 1, outP));
+      if (!layout.wide && !strip && !narrowFan) alpha = 0;
+      if (!layout.wide && MOB === 1) alpha *= strip ? 1 - 0.5 * strip.fan : 0.5;   // faint behind the cards once fanned out
       const span = Math.max(1, sec.bottom - sec.top);
       const drift = clamp((focus - sec.top) / span, -0.5, 1.5) - 0.5;
       st.push({ scatter, collapse: Math.min(collapse, 1), alpha, drift, dy, strip, active: inP > 0.5 && outP < 0.5 });
@@ -793,6 +830,7 @@
       // every 4th sparkle floats in front of the page content
       c.sparkles.forEach((p, j) => drawPiece(fctx && j % 4 === 0 ? fctx : ctx, p, s, time, true));
     });
+    drawBands(time);
     ctx.globalAlpha = 1; if (fctx) fctx.globalAlpha = 1;
     requestAnimationFrame(frame);
   }

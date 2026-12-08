@@ -219,3 +219,10 @@ html.l2-wide #research .pub .desc { display: -webkit-box; -webkit-line-clamp: 3;
 /* room for the banner landscapes */
 @media (min-width: 1000px) { .sec:not(#about) { padding-top: 200px; } }
 @media (max-width: 999px) { .sec:not(#about) { padding-top: 140px; } }
+
+/* ---- phone variants (prototype, ?m=N) ---- */
+.artband { display: none; }
+.art-narrow .artband { display: block; height: 260px; }
+html.m1.art-narrow { --card: rgba(246, 243, 237, 0.86); }
+html.m3.art-narrow .sec { width: 80vw; margin-left: 3vw; margin-right: auto; }
+html.m4.art-narrow #about.sec, html.m5.art-narrow #about.sec { padding-top: calc(100vh - 40px); }
