@@ -19,14 +19,13 @@ body {
 a { color: inherit; text-decoration-color: var(--faint); text-underline-offset: 3px; }
 a:hover { text-decoration-color: var(--ink); }
 
-#art-fg { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 6; pointer-events: none; }
+#docart { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 2; pointer-events: none; }
 #art { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
 .veil {
   position: fixed; inset: 0; z-index: 1; pointer-events: none;
   background: linear-gradient(90deg, rgba(244,241,234,0.9) 0%, rgba(244,241,234,0.72) 30%, rgba(244,241,234,0) 47%);
 }
-.art-narrow #art { opacity: 0.5; }
-.art-narrow #art-fg { opacity: 0.6; }
+.art-narrow #art { display: none; }
 .art-narrow .veil { display: none; }
 
 /* paper grain over everything (very light) */
@@ -85,12 +84,21 @@ h1 { font: 400 64px/0.95 var(--serif); margin: 0 0 10px; letter-spacing: -0.015e
 
 /* publications */
 .pub {
-  display: grid; grid-template-columns: 190px 1fr; gap: 20px; padding: 16px; margin: 0 0 14px;
+  display: grid; grid-template-columns: 1fr; gap: 14px; padding: 16px; margin: 0 0 16px;
   background: var(--card); border: 1px solid var(--rule); border-radius: 16px;
   backdrop-filter: blur(3px); box-shadow: 0 12px 30px -24px rgba(30,29,27,0.5);
 }
-.pub .media { width: 190px; aspect-ratio: 1 / 1; border-radius: 10px; overflow: hidden; background: #e7e2d7; }
-.pub .media img, .pub .media video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pub .media { position: relative; width: 100%; border-radius: 12px; overflow: hidden; background: #ebe6db; }
+.pub .media img, .pub .media video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.pub .media.contain img, .pub .media.contain video { object-fit: contain; }
+.pub .media video { opacity: 0; transition: opacity .25s; }
+.pub .media.playing video { opacity: 1; }
+.pub .media .hint {
+  position: absolute; right: 10px; bottom: 10px; width: 30px; height: 30px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 11px; color: var(--paper); background: rgba(30,29,27,0.55);
+  transition: opacity .25s; pointer-events: none;
+}
+.pub .media.playing .hint { opacity: 0; }
 .venue { font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); font-weight: 600; margin-bottom: 4px; }
 .venue.tbd { color: var(--faint); }
 .authors { font-size: 13.5px; color: var(--muted); margin: 0 0 6px; }
@@ -186,8 +194,19 @@ html.l2-wide .themes { display: flex; }
 html.l2-wide .sec { width: min(1040px, 100% - 32px); }
 html.l2-wide .about-card { width: 820px; }
 html.l2-wide #research .pub {
-  width: 580px; border-radius: 40px; grid-template-columns: 150px 1fr; gap: 18px;
+  width: 580px; border-radius: 40px; grid-template-columns: 1fr; gap: 12px;
   padding: 14px 22px 14px 14px; margin-bottom: 74px; background: rgba(247,244,238,0.985);
 }
-html.l2-wide #research .pub .media { width: 150px; border-radius: 28px; }
+html.l2-wide #research .pub .media { border-radius: 28px; }
 html.l2-wide #research .pub .desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ---------- v3: calmer reading, media on top, gap art room on narrow screens ---------- */
+:root { --card: rgba(246, 243, 237, 0.975); }
+.card, .pub, .repo, .dataset { backdrop-filter: blur(14px) saturate(0.6); -webkit-backdrop-filter: blur(14px) saturate(0.6); }
+.pub { background: var(--card); }
+.pub .media + div { padding: 0 4px 2px; }
+@media (max-width: 999px) {
+  .sec:not(#about) { padding-top: 170px; }
+  .bio { background: none; padding: 0; }
+  .sec > p, .list { background: none; padding: 0; }
+}

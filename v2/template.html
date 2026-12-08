@@ -15,7 +15,7 @@
   <canvas id="art" aria-hidden="true"></canvas>
   <div class="veil"></div>
   <div class="grain"></div>
-  <canvas id="art-fg" aria-hidden="true"></canvas>
+  <canvas id="docart" aria-hidden="true"></canvas>
 
   <header class="topbar">
     <a class="brand" href="#about">Simon Gieben<em>ha</em>in</a>
@@ -56,12 +56,12 @@
     </section>
 
     <section class="sec" id="research">
-      <div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Research"></canvas><h2 class="sr">Research</h2></div>
+      <div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Research" data-sub="14 papers · 2021 – 2026" data-set="research"></canvas><h2 class="sr">Research</h2></div>
       {{PUBS}}
     </section>
 
     <section class="sec" id="code" data-comp="2">
-      <div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Code & Data"></canvas><h2 class="sr">Code &amp; Data</h2></div>
+      <div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Code & Data" data-sub="{{TOTAL_STARS}} GitHub stars · 3 datasets" data-set="code"></canvas><h2 class="sr">Code &amp; Data</h2></div>
       <p class="card pad">Most projects come with open code; together the repositories have <b>{{TOTAL_STARS}}</b> GitHub stars. <span class="small">Star counts refresh live from GitHub.</span></p>
       <div class="repos">{{REPOS}}</div>
 
@@ -90,7 +90,7 @@
     </section>
 
     <section class="sec" id="misc" data-comp="3">
-      <div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Miscellanea"></canvas><h2 class="sr">Miscellanea</h2></div>
+      <div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Miscellanea" data-sub="teaching · talks · service · hobbies" data-set="misc"></canvas><h2 class="sr">Miscellanea</h2></div>
 
       <div class="card pad block"><h3>Teaching</h3><canvas class="orn rule" data-orn="rule"></canvas><ul class="list">
         <li><span class="when">[term]</span><span class="ph">[course / role — to be filled]</span></li>
@@ -113,6 +113,7 @@
   <footer>© 2026 Simon Giebenhain · Illustrations are drawn procedurally in the browser.</footer>
 
   <script src="art.js"></script>
+  <script src="docart.js"></script>
   <script>
     // active tab
     const tabs = [...document.querySelectorAll('.tabs a')];
@@ -123,12 +124,16 @@
       tabs.forEach((a, k) => a.classList.toggle('on', k === i));
     }
     addEventListener('scroll', markTab, { passive: true }); markTab();
-    // play videos only while visible
-    const io = new IntersectionObserver(es => es.forEach(e => {
-      const v = e.target;
-      if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
-    }), { rootMargin: '200px' });
-    document.querySelectorAll('video[data-src]').forEach(v => io.observe(v));
+    // teaser videos: still frame until the card is hovered (tap toggles on touch screens)
+    document.querySelectorAll('.pub').forEach(card => {
+      const m = card.querySelector('.media[data-video]'); if (!m) return;
+      const v = m.querySelector('video');
+      const play = () => { if (!v.src) v.src = v.dataset.src; v.muted = true; v.play().then(() => m.classList.add('playing')).catch(() => {}); };
+      const stop = () => { v.pause(); m.classList.remove('playing'); };
+      card.addEventListener('mouseenter', play);
+      card.addEventListener('mouseleave', stop);
+      m.addEventListener('click', () => { if (matchMedia('(hover: none)').matches) (v.paused ? play : stop)(); });
+    });
     // live star counts: one search request, cached for a day (falls back to the numbers in the page)
     (async () => {
       const els = [...document.querySelectorAll('[data-repo]')];

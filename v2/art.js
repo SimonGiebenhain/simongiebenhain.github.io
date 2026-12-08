@@ -190,6 +190,21 @@
     const total = cum[cum.length - 1];
     g.font = `italic ${tx.size}px "Instrument Serif", Georgia, serif`;
     g.fillStyle = tx.color; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (tx.sizeEnd) { // text growing along the path, left-aligned at tx.from
+      let at = total * (tx.from || 0.05), j = 0;
+      for (const ch of tx.str) {
+        const sz = tx.size + (tx.sizeEnd - tx.size) * Math.min(1, at / total);
+        g.font = `italic ${sz}px "Instrument Serif", Georgia, serif`;
+        const w = g.measureText(ch).width + (tx.spacing || 0), m = at + w / 2;
+        if (m > total) break;
+        while (j < cum.length - 2 && cum[j + 1] < m) j++;
+        const a = pts[j], b = pts[j + 1], f = (m - cum[j]) / ((cum[j + 1] - cum[j]) || 1);
+        g.save(); g.translate(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f + sz * 0.06);
+        g.rotate(Math.atan2(b[1] - a[1], b[0] - a[0])); g.fillText(ch, 0, 0); g.restore();
+        at += w;
+      }
+      return;
+    }
     const chars = [...tx.str], widths = chars.map(ch => g.measureText(ch).width + (tx.spacing || 0));
     let at = total / 2 - widths.reduce((a, b) => a + b, 0) / 2, j = 0;
     chars.forEach((ch, i) => {
@@ -610,7 +625,8 @@
       if (c.outro === 'scatter') scatter += 0.9 * eout; else if (c.outro === 'collapse') collapse += 0.8 * eout;
       const travel = H * 0.62;
       const dy = (i === 0 ? 0 : ein * travel) - eout * travel;
-      const alpha = (i === 0 ? smooth(0, 0.6, inP) : smooth(0.0, 0.35, inP)) * (1 - smooth(0.65, 1, outP));
+      const dip = (layout.wide ? 0.5 : 0) * Math.max(i === 0 ? 0 : Math.sin(Math.PI * inP), Math.sin(Math.PI * outP));
+      const alpha = (i === 0 ? smooth(0, 0.6, inP) : smooth(0.0, 0.35, inP)) * (1 - smooth(0.65, 1, outP)) * (1 - dip);
       const span = Math.max(1, sec.bottom - sec.top);
       const drift = clamp((focus - sec.top) / span, -0.5, 1.5) - 0.5;
       st.push({ scatter, collapse: Math.min(collapse, 1), alpha, drift, dy, active: inP > 0.5 && outP < 0.5 });
@@ -740,6 +756,6 @@
   Promise.race([document.fonts.load('italic 21px "Instrument Serif"'), new Promise(r => setTimeout(r, 1500))])
     .then(() => { drawOrnaments(); requestAnimationFrame(frame); });
   window.__art = { comps, states, layout: () => layout,
-    lib: { L, lines, ribbon, bez, offsetLine, circle, ellipse, arc, crystal, diamond, drop, rrect, prepare, bake, rng, gridSphere, arrow, getDPR: () => DPR } };
+    lib: { cube, leaf, eye, fibSphere, L, lines, ribbon, bez, offsetLine, circle, ellipse, arc, crystal, diamond, drop, rrect, prepare, bake, rng, gridSphere, arrow, getDPR: () => DPR } };
   window.dispatchEvent(new Event('art-ready'));
 })();

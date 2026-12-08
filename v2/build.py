@@ -41,6 +41,18 @@ def fix(s):
     return s
 
 
+def media_size(img):
+    """Pixel size of a teaser (video via ffprobe, image via PIL)."""
+    path = ROOT / "images/pubpic" / img
+    if img.endswith(".mp4"):
+        import subprocess
+        out = subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                                       "stream=width,height", "-of", "csv=p=0", str(path)], text=True)
+        return tuple(int(x) for x in out.strip().split(","))
+    from PIL import Image
+    return Image.open(path).size
+
+
 def pub_html(p):
     title = fix(TITLE_FIX.get(p["title"], p["title"]))
     venue, links = next((v for k, v in EXTRA.items() if title.startswith(k)), (None, []))
@@ -52,14 +64,22 @@ def pub_html(p):
     authors = re.sub(r"Simon Giebenhain\*?", lambda m: f"<b>{m.group(0)}</b>", html.escape(authors).replace("&amp;", "&"))
     img = p["image"]
     src = f"../images/pubpic/{img}"
-    media = (f'<video muted loop playsinline preload="none" data-src="{src}"></video>' if img.endswith(".mp4")
-             else f'<img src="{src}" alt="" loading="lazy">')
+    w, h = media_size(img)
+    fit = ""
+    if w / h < 1.4:  # square-ish sources: show whole frame in a wide box instead of a tall one
+        w, h, fit = 2, 1, " contain"
+    if img.endswith(".mp4"):
+        poster = f"../images/pubpic/posters/{img[:-4]}.webp"
+        media = (f'<div class="media{fit}" data-video style="aspect-ratio:{w}/{h}"><img src="{poster}" alt="" loading="lazy">'
+                 f'<video muted loop playsinline preload="none" data-src="{src}"></video><span class="hint">▶</span></div>')
+    else:
+        media = f'<div class="media{fit}" style="aspect-ratio:{w}/{h}"><img src="{src}" alt="" loading="lazy"></div>'
     themes = next((v for k, v in THEMES.items() if title.startswith(k)), "")
     v = f'<div class="venue">{venue}</div>' if venue else '<div class="venue tbd">[venue]</div>'
     lk = "".join(f'<a class="btn" href="{u}">{t}</a>' for t, u in links)
     return f"""
       <article class="pub" data-themes="{themes}">
-        <div class="media">{media}</div>
+        {media}
         <div>
           {v}
           <h4>{html.escape(title)}</h4>
@@ -102,7 +122,7 @@ def zones(pubs):
 
 
 tpl = (ROOT / "v2/template.html").read_text()
-m = re.search(r'(<div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Research">.*?</div>)', tpl, re.S)
+m = re.search(r'(<div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Research"[^>]*>.*?</div>)', tpl, re.S)
 HEAD = m.group(1)
 tpl = tpl.replace(HEAD, "", 1)
 out = (tpl.replace("{{PUBS}}", zones(pubs))
@@ -111,8 +131,7 @@ out = (tpl.replace("{{PUBS}}", zones(pubs))
 (ROOT / "v2/index.html").write_text(out)
 # level-2 prototype page: same content, theme streams + bubble layout
 l2 = (out.replace("<body>", "<body class=\"l2\">")
-         .replace('<script src="art.js"></script>', '<script>window.ART_CONFIG = { cx: 0.84, wScale: 0.36, hScale: 0.85 };</script>\n  <script src="art.js"></script>\n  <script src="streams.js"></script>')
-         .replace('<canvas id="art-fg"', '<canvas id="streams" aria-hidden="true"></canvas>\n  <canvas id="art-fg"')
+         .replace('<script src="art.js"></script>', '<script>window.ART_CONFIG = { cx: 0.84, wScale: 0.36, hScale: 0.85, streams: true };</script>\n  <script src="art.js"></script>')
          .replace("<title>Simon Giebenhain</title>", "<title>Simon Giebenhain (level 2)</title>"))
 (ROOT / "v2/level2.html").write_text(l2)
 print("wrote v2/index.html,", len(pubs), "pubs,", total, "stars")
