@@ -101,12 +101,14 @@
     const W = document.documentElement.clientWidth;
     // 1) distorted pillow-shaped grid panel around the card, with a margin to the page rim
     const x0 = Math.max(18, A.l - 44), y0 = Math.max(74, A.t - 40), y1 = A.b + 44, xr = A.r + 48;
-    const Hd = y1 - y0, b = 18;
+    const Hd = y1 - y0, b = 26;
+    // a strongly warped sheet: pillow bulge, a diagonal shear wave and a twist towards the right edge
     const P = (u, v) => {
       const bu = b * Math.sin(Math.PI * u), bv = b * Math.sin(Math.PI * v);
-      let x = x0 + u * (xr - x0) + bv * (2 * u - 1) * 1.0, y = y0 + v * Hd + bu * (2 * v - 1);
-      x += 7 * Math.sin(TAU * (1.3 * v + 0.4 * u)) * Math.sin(Math.PI * u);
-      y += 7 * Math.sin(TAU * (1.1 * u + 0.3 * v) + 1) * Math.sin(Math.PI * v);
+      let x = x0 + u * (xr - x0) + bv * (2 * u - 1), y = y0 + v * Hd + bu * (2 * v - 1);
+      x += 22 * Math.sin(TAU * (0.9 * v + 0.35 * u) + 0.5) * Math.sin(Math.PI * u);
+      y += 20 * Math.sin(TAU * (0.8 * u + 0.4 * v) + 1.2) * Math.sin(Math.PI * v);
+      y += 26 * u * u * (v - 0.5) * Math.sin(Math.PI * u * 0.9);
       return [x, y];
     };
     const edge = [], N = 90;
@@ -122,28 +124,43 @@
     const ax = (a, c) => L(arrow(a[0], a[1], c[0], c[1], 13), 40, null, { lines: [lines([[a, c]], 1.5, 'rgba(30,28,26,0.8)', true)] });
     pieces.push({ d: 0, layers: [ax(o, ex), ax(o, ey), L(circle(o[0], o[1], 4.5), 40, null)] });
     // head (original composition coordinates) placed to the right; everything of the first artwork returns around it
-    let s = Math.min((Hd * 0.8) / 572, (W - 26 - xr - 150) / (893 - 296 + 120));
+    let s = Math.min((Hd * 0.8) / 572, (W - 26 - xr - 330) / (893 - 296 + 60));
     if (s < 0.36) return;
-    const bx = xr + Math.max(70, 90 * s), by = y0 + 0.56 * Hd;           // the bottleneck
-    const fx0 = bx + Math.max(90, 150 * s);
+    const bx = xr + Math.max(150, 190 * s), by = y0 + 0.56 * Hd;           // the bottleneck
+    const fx0 = bx + Math.max(100, 140 * s);
     const hx = fx0 + (472 - 296) * s, hy = Math.min(y1 + 20, by + 330 * s);
     const X = lx => hx + (lx - 472) * s, Y = ly => hy - (800 - ly) * s;
-    // 2) a separate layer of arrows leading from the grid into a free-standing bottleneck
-    const fw = 26, fh = 58;                                             // funnel lying on its side, mouth to the left
-    const mouthX = bx - fw, neck = [bx + 6, by];
-    const fun = bez([mouthX, by - fh, mouthX + fw * 0.6, by - fh * 0.9, bx - 4, by - 12, bx + 10, by - 7, bx + 10, by - 7, bx + 10, by + 7, bx + 10, by + 7, bx - 4, by + 12, mouthX + fw * 0.6, by + fh * 0.9, mouthX, by + fh]);
-    pieces.push({ d: 0, layers: [L(fun.concat([[mouthX - 4, by]]), 92, { ang: 0, a: [0.2, 0.8] }, { lines: [lines([[[mouthX + 6, by - fh * 0.62], [bx, by - 6]], [[mouthX + 6, by + fh * 0.62], [bx, by + 6]]], 0.8, 'rgba(255,255,255,0.35)')] }), L(ellipse(mouthX, by, 6, fh), 200, { ang: 0, a: [0.1, 0.6] })] });
-    const starts = [0.18, 0.36, 0.54, 0.72, 0.88].map(v => P(0.985, v)), curves = [], heads = [];
-    starts.forEach(([sx, sy], k) => {
-      const ty = by + (k - 2) * fh * 0.32, tx = mouthX + 4, mx = (sx + tx) / 2;
-      const c = bez([sx - 30, sy, mx, sy, mx - 10, ty, tx - 8, ty], 30);
-      curves.push(c); const a = c[c.length - 3]; heads.push(arrow(a[0], a[1], tx - 2, ty, 10));
+    // 2) flow streams (a separate layer, like a revenue-flow diagram): they leave the grid's right edge,
+    //    squeeze through a bottleneck, then fan out onto the face and the shapes around it
+    const STR = [
+      { name: 'parametric models', tone: 234, dark: false, v: 0.16, w: 22, to: [346, 318] },
+      { name: 'neural rendering', tone: 196, dark: false, v: 0.33, w: 26, to: [372, 380] },
+      { name: 'generative models', tone: 150, dark: true, v: 0.5, w: 30, to: [298, 452] },
+      { name: 'capture & data', tone: 104, dark: true, v: 0.67, w: 24, to: [322, 488] },
+      { name: '3D shape learning', tone: 64, dark: true, v: 0.84, w: 20, to: [332, 548] },
+    ];
+    const nw = 7, neckTop = by - (STR.length * nw) / 2;
+    STR.forEach((st, k) => {
+      const [sx, sy] = P(0.97, st.v), a0 = [sx - 14, sy], n0 = [bx - 26, neckTop + nw * (k + 0.5)], n1 = [bx + 26, n0[1]];
+      const tgt = [X(st.to[0]) - 7, Y(st.to[1])];
+      const c1 = bez([a0[0], a0[1], a0[0] + (n0[0] - a0[0]) * 0.55, a0[1], n0[0] - (n0[0] - a0[0]) * 0.45, n0[1], n0[0], n0[1]], 40);
+      const c2 = [n0, n1];
+      const c3 = bez([n1[0], n1[1], n1[0] + (tgt[0] - n1[0]) * 0.5, n1[1], tgt[0] - (tgt[0] - n1[0]) * 0.5, tgt[1], tgt[0] - 10, tgt[1]], 40);
+      const edge = st.dark ? 'rgba(255,255,255,0.3)' : 'rgba(30,28,26,0.3)';
+      const lay = [
+        L(ribbon(c1, st.w, nw, 0), st.tone, { ang: 0, a: [0.25, 0.25] }, { lines: [lines([offsetLine(c1, 0)], 0.7, edge)] }),
+        L(ribbon(c2, nw, nw, 0), st.tone, { ang: 0, a: [0.3, 0.3] }),
+        L(ribbon(c3, nw, 2.5, 0), st.tone, { ang: 0, a: [0.25, 0.25] }, { lines: [lines([offsetLine(c3, 0)], 0.6, edge)] }),
+        L(arrow(c3[c3.length - 2][0], c3[c3.length - 2][1], tgt[0], tgt[1], 11), Math.max(30, st.tone - 40), null),
+      ];
+      const lab = c1.slice(3, 26);
+      lay.push(L([lab[0], lab[1]], null, null, { text: { line: lab, str: st.name, size: 11.5, color: st.dark ? 'rgba(246,243,236,0.95)' : 'rgba(30,28,26,0.85)', spacing: 0.6 } }));
+      pieces.push({ d: 0, layers: lay });
     });
-    pieces.push({ d: 0, layers: [lineLayer(curves, 1.4, 'rgba(30,28,26,0.62)'), L(heads, 34, null), L(starts.map(([x, y]) => circle(x - 30, y, 3.2, 12)), 34, null)] });
-    // 3) out of the neck: rays fanning onto the face
-    const FACE = [[346, 318], [372, 380], [298, 452], [322, 488], [332, 548]], rays = [], tips = [];
-    FACE.forEach(([fx, fy]) => { const b2 = [X(fx) - 5, Y(fy)], ang = Math.atan2(b2[1] - neck[1], b2[0] - neck[0]); rays.push(...dashed(neck, [b2[0] - 9 * Math.cos(ang), b2[1] - 9 * Math.sin(ang)], 4, 5)); tips.push(arrow(neck[0], neck[1], b2[0], b2[1], 10)); });
-    pieces.push({ d: 0, layers: [lineLayer(rays, 1, 'rgba(30,28,26,0.5)'), L(tips, 40, null)] });
+    // the bottleneck: a dark clamp around the squeezed streams
+    const ch = STR.length * nw / 2 + 6;
+    pieces.push({ d: 0, layers: [L(rrect(bx - 30, by - ch - 7, 60, 7, 3), 52, { ang: 90, a: [0.2, 0.7] }), L(rrect(bx - 30, by + ch, 60, 7, 3), 52, { ang: 90, a: [0.2, 0.7] }),
+      L(ellipse(bx - 30, by, 5, ch + 6), 70, { ang: 0, a: [0.2, 0.7] }), L(ellipse(bx + 30, by, 5, ch + 6), 70, { ang: 0, a: [0.2, 0.7] })] });
     // 4) the first artwork around the head
     const disc = [X(785), Y(235)], rc = bez([590, 300, 700, 250, 830, 350, 770, 460, 710, 570, 800, 640, 870, 580]).map(([x, y]) => [X(x), Y(y)]);
     pieces.push({ d: 0, drift: [40, -60], layers: [L(circle(disc[0], disc[1], 108 * s), 214, { ang: 45, a: [0.0, 0.6] }, { lines: [lines([circle(disc[0], disc[1], 84 * s), circle(disc[0], disc[1], 60 * s)], 0.8, 'rgba(255,255,255,0.45)')] })] });

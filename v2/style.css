@@ -217,5 +217,5 @@ html.l2-wide #research .pub .desc { display: -webkit-box; -webkit-line-clamp: 3;
 #art, #docart { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; display: block; }
 
 /* room for the banner landscapes */
-@media (min-width: 1000px) { .sec:not(#about) { padding-top: 120px; } }
+@media (min-width: 1000px) { .sec:not(#about) { padding-top: 200px; } }
 @media (max-width: 999px) { .sec:not(#about) { padding-top: 140px; } }
