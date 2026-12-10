@@ -340,33 +340,46 @@
     const band = (ctrl, w0, w1, sw, n = 70) => { const c = bez(UU(ctrl), n); return { c, poly: ribbon(c, w0 * s, w1 * s, sw) }; };
     const veins = (b, fr) => fr.map(f => b.poly.slice(0, b.c.length).map((p, i) => { const q = b.poly[b.poly.length - 1 - i]; return [p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]; }));
     const ribs = (b, step) => { const o = []; for (let i = step; i < b.c.length - 1; i += step) o.push([b.poly[i], b.poly[b.poly.length - 1 - i]]); return o; };
+    // a concave coordinate sheet frames the card, shifted up and to the left (the card covers its lower right part)
+    const PF = sheet([A.l - 58, A.t - 46], [A.r - 110, A.t - 46], [A.r - 110, A.b - 90], [A.l - 58, A.b - 90], -26, null);
+    { const N = 60, edge = [], grid = [], nu = 12, nv = 10;
+      for (let i = 0; i <= N; i++) edge.push(PF(i / N, 0)); for (let i = 1; i <= N; i++) edge.push(PF(1, i / N)); for (let i = N - 1; i >= 0; i--) edge.push(PF(i / N, 1)); for (let i = N - 1; i > 0; i--) edge.push(PF(0, i / N));
+      for (let k = 1; k < nu; k++) { const a = []; for (let i = 0; i <= N; i++) a.push(PF(k / nu, i / N)); grid.push(a); }
+      for (let k = 1; k < nv; k++) { const a = []; for (let i = 0; i <= N; i++) a.push(PF(i / N, k / nv)); grid.push(a); }
+      const o = PF(0, 0), e1 = PF(0, 0.36), e2 = PF(0.3, 0);
+      pieces.push({ d: 0, layers: [L(edge, 244, { ang: 200, a: [0.0, 0.3] }, { lines: [lines(grid, 0.8, dark(0.34)), lines([edge], 1.2, dark(0.5), true)] }), axis(o, e1), axis(o, e2), L(circle(o[0], o[1], 4.5), 40, null)] }); }
+    // thick streams leave the card and flow right, towards the head
+    const ST = [[0.2, 236, 26, -40, 318], [0.36, 190, 30, 30, 380], [0.52, 120, 34, -26, 452], [0.68, 60, 26, 34, 520]];
+    const hxS = bx + 396 * s, hsS = 0.66 * s, hbS = by + 566 * s;
+    ST.forEach(([fy, tone, wd, wob, ly], k) => {
+      const a = [A.r - 26, A.t + fy * (A.b - A.t)], e = [hxS + (300 - 472) * hsS - 34 * s, hbS - (800 - ly) * hsS], dx = e[0] - a[0];
+      const c = bez([a[0], a[1], a[0] + dx * 0.4, a[1] + wob * s, a[0] + dx * 0.6, e[1] - wob * s, e[0], e[1]], 40), hw = wd * s * 0.62;
+      const tip = [e[0] + 24 * s, e[1]], head = [[e[0] - 2, e[1] - hw * 1.05], tip, [e[0] - 2, e[1] + hw * 1.05]];
+      pieces.push({ d: 0, drift: [30 + 10 * k, (k - 1.5) * 16], layers: [L(ribbon(c, wd * s, hw, 0), tone, { ang: 0, a: tone > 150 ? [0.05, 0.4] : [0.35, 0.05] }, { lines: [lines([offsetLine(c, 0)], 0.8, tone > 150 ? dark(0.25) : white(0.35))] }), L(head, tone > 150 ? tone - 40 : tone, { ang: 0, a: [0.2, 0.5] })] });
+    });
     // 0) soft dark haze behind the whole mass
-    const hz = U(410, 330);
+    const hz = U(480, 330);
     pieces.push({ d: 0, drift: [0, 0], layers: [L(circle(hz[0], hz[1], 350 * s), null, { rad: [0.5, 0.5], r: 0.5, a: [0.34, 0] })] });
-    // 1) fabric fold falling from the top right, with eyes
-    const f1 = band([735, -30, 560, 40, 420, 150, 520, 250, 620, 350, 720, 330, 690, 470], 150, 56, 0.3);
-    pieces.push({ d: 0, drift: [70, -40], layers: [L(f1.poly, 244, { ang: 150, a: [0.0, 0.96] }, { lines: [lines(veins(f1, [0.33, 0.66]), 0.8, white(0.36))] })] });
     // 2) gridded band: a piece of curved space rising from behind the head and curling over it
-    const g1 = band([330, 330, 190, 250, 170, 70, 330, 30, 470, -5, 590, 60, 560, 170], 120, 44, 0.45);
+    const g1 = band([450, 330, 345, 255, 315, 80, 450, 32, 570, -5, 684, 60, 652, 170], 112, 44, 0.45);
     pieces.push({ d: 0, drift: [-30, -70], layers: [
       L(g1.poly.map(([x, y]) => [x + 6 * s, y + 9 * s]), 40, null, { op: 0.16 }),
       L(g1.poly, 244, { ang: 20, a: [0.0, 0.9] }, { lines: [lines(veins(g1, [0.33, 0.66]).concat(ribs(g1, 6)), 0.8, dark(0.28)), lines([g1.poly], 1.1, dark(0.5), true)] })] });
     // wire sphere tucked behind the film strip
-    const sp = U(585, 430);
+    const sp = U(612, 432);
     pieces.push({ d: 0, drift: [60, 30], layers: [gridSphere(sp[0], sp[1], 66 * s)] });
     // 3) the avatar: a head in profile, covered by a face mesh
-    const hs = 0.66 * s, hx = bx + 306 * s, hb = by + 566 * s, X = lx => hx + (lx - 472) * hs, Y = ly => hb - (800 - ly) * hs;
-    const headPts = HEAD.map(([x, y]) => [X(x), Y(y)]), gp = [], mesh = [];
-    for (let j = 0; j <= 12; j++) { gp.push([]); for (let i = 0; i <= 8; i++) gp[j].push([X(300 + i * 84 + (r() - 0.5) * 34 + (j % 2) * 42), Y(200 + j * 80 + (r() - 0.5) * 30)]); }
-    for (let j = 0; j <= 12; j++) for (let i = 0; i <= 8; i++) { if (i < 8) mesh.push([gp[j][i], gp[j][i + 1]]); if (j < 12) { mesh.push([gp[j][i], gp[j + 1][i]]); const i2 = i + (j % 2 ? 1 : -1); if (i2 >= 0 && i2 <= 8) mesh.push([gp[j][i], gp[j + 1][i2]]); } }
+    const hs = 0.66 * s, hx = bx + 396 * s, hb = by + 566 * s, X = lx => hx + (lx - 472) * hs, Y = ly => hb - (800 - ly) * hs;
+    const headPts = HEAD.map(([x, y]) => [X(x), Y(y)]), iso = [];
+    for (let k = 0; k < 10; k++) iso.push(ellipse(X(520), Y(420), (30 + 28 * k) * hs, (40 + 36 * k) * hs, -0.2));
     pieces.push({ d: 0, drift: [-10, -10], layers: [
       L(headPts.map(([x, y]) => [x + 10 * s, y + 12 * s]), 40, null, { op: 0.2 }),
-      L(headPts, 242, { ang: 12, a: [0.0, 0.86] }, { lines: [lines(mesh, 0.75, white(0.5)), lines([headPts], 1.4, dark(0.6), true)] }),
+      L(headPts, 242, { ang: 12, a: [0.0, 0.86] }, { lines: [lines(iso, 0.9, white(0.7)), lines([headPts], 1.4, dark(0.6), true)] }),
       ...eye(X(372), Y(380), 42 * hs, -3)] });
     // pebbles balanced on the head
     pieces.push({ d: 0, drift: [10, -90], layers: [L(ellipse(X(490), Y(212), 70 * hs, 18 * hs), 190, { ang: 90, a: [0.1, 0.8] }), L(ellipse(X(494), Y(180), 46 * hs, 15 * hs), 120, { ang: 80, a: [0.15, 0.85] }), L(circle(X(492), Y(146), 21 * hs), 240, { rad: [0.35, 0.3], r: 1, a: [0, 0.9] })] });
     // 4) film strip leaving the neck: its frames fill with noise and break up into grain (video diffusion)
-    const fs = band([395, 520, 470, 600, 600, 640, 660, 540, 700, 470, 640, 420, 600, 470], 62, 54, 0.05, 84), n = fs.c.length, frames = [], holes = [];
+    const fs = band([478, 522, 540, 600, 645, 640, 692, 545, 716, 470, 664, 425, 628, 470], 62, 54, 0.05, 84), n = fs.c.length, frames = [], holes = [];
     for (let i = 3; i + 6 < n; i += 9) { const a = fs.c[i], b2 = fs.c[i + 6], dx = b2[0] - a[0], dy = b2[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * 19 * s, ny = dx / l * 19 * s; frames.push([[a[0] + nx, a[1] + ny], [b2[0] + nx, b2[1] + ny], [b2[0] - nx, b2[1] - ny], [a[0] - nx, a[1] - ny]]); }
     for (const off of [-26, 26]) offsetLine(fs.c, off * s).forEach((p, i) => { if (i % 3 === 1) holes.push([p[0], p[1], 1.9 * s, 'rgba(246,243,236,0.85)']); });
     pieces.push({ d: 0, drift: [40, 60], layers: [
@@ -378,22 +391,15 @@
     for (let k = 0; k < 22; k++) { const d = r(), a = Math.PI * (0.55 + r() * 0.75); grain[1].push(circle(fe[0] + Math.cos(a) * (30 + 190 * d) * s, fe[1] + Math.sin(a) * (20 + 120 * d) * s * 0.8, (3.2 - 2.4 * d) * s, 8)); }
     pieces.push({ d: 0, drift: [-20, 80], layers: [L(grain[0], 236, { ang: 60, a: [0.45, 0.8] }, { op: 0.9 }), L(grain[1], 40, null, { op: 0.85 })] });
     // 6) neuron on a string of beads, with ripples where it ends
-    const nb = U(652, 92), den = [], beads = [];
+    const nb = U(684, 222), den = [], beads = [];
     for (let q = 0; q < 7; q++) { const t = q / 7 * TAU + 0.3, l = (28 + 15 * ((q * 7) % 3)) * s; den.push(ribbon(bez([nb[0], nb[1], nb[0] + l * 0.5 * Math.cos(t + 0.35), nb[1] + l * 0.5 * Math.sin(t + 0.35), nb[0] + l * Math.cos(t), nb[1] + l * Math.sin(t)], 12), 5 * s, 0.9 * s, 0)); }
-    for (let q = 0; q < 9; q++) beads.push(circle(nb[0], nb[1] + (30 + q * 21) * s, (5.4 - q * 0.42) * s, 12));
-    pieces.push({ d: 0, drift: [50, -80], layers: [lineLayer([[[nb[0], nb[1]], [nb[0], nb[1] + 216 * s]]], 0.9, dark(0.5)), L(den, 50, null), L(beads, 50, null), L(circle(nb[0], nb[1], 9 * s), 50, { rad: [0.35, 0.3], r: 1, a: [0.1, 0.6] })] });
-    // 7) a small robot arm reaching in from the lower left, its claw holding a diamond
-    const j0 = U(168, 662), j1 = U(214, 574), j2 = U(292, 588), tip = U(352, 566);
-    const seg = (a, b, wa, wb) => L(ribbon([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], b], wa * s, wb * s, 0), 205, { ang: 70, a: [0.1, 0.8] }, { lines: [lines([[a, b]], 0.8, white(0.6))] });
-    const joint = (p, R) => [L(circle(p[0], p[1], R * s), 46, { rad: [0.35, 0.3], r: 1, a: [0.1, 0.6] }), L(circle(p[0], p[1], R * 0.42 * s, 14), 238, null)];
-    const ux = (tip[0] - j2[0]), uy = (tip[1] - j2[1]), ul = Math.hypot(ux, uy), tx = ux / ul, ty = uy / ul, px = -ty, py = tx;
-    const fing = sg => { const a = [j2[0] + tx * 8 * s, j2[1] + ty * 8 * s], m = [j2[0] + tx * 0.5 * ul + px * sg * 26 * s, j2[1] + ty * 0.5 * ul + py * sg * 26 * s], e = [tip[0] + tx * 6 * s + px * sg * 9 * s, tip[1] + ty * 6 * s + py * sg * 9 * s]; return L(ribbon(bez([a[0], a[1], m[0] - tx * 14 * s, m[1] - ty * 14 * s, m[0] + tx * 16 * s, m[1] + ty * 16 * s, e[0], e[1]], 16), 9 * s, 3 * s, 0), 60, { ang: 0, a: [0.2, 0.5] }); };
-    pieces.push({ d: 0, drift: [-40, 70], layers: [seg(j0, j1, 30, 23), seg(j1, j2, 22, 16), ...crystal(tip[0], tip[1], 12 * s, 30 * s), fing(-1), fing(1), ...joint(j0, 18), ...joint(j1, 14), ...joint(j2, 10)] });
+    for (let q = 0; q < 6; q++) beads.push(circle(nb[0], nb[1] + (30 + q * 21) * s, (5.4 - q * 0.42) * s, 12));
+    pieces.push({ d: 0, drift: [50, -80], layers: [lineLayer([[[nb[0], nb[1]], [nb[0], nb[1] + 150 * s]]], 0.9, dark(0.5)), L(den, 50, null), L(beads, 50, null), L(circle(nb[0], nb[1], 9 * s), 50, { rad: [0.35, 0.3], r: 1, a: [0.1, 0.6] })] });
     // 8) ornaments: cloud, strings of diamonds, drops, dots
     const cloudP = (cx, cy, cw) => { const ch = cw * 0.16; return [rrect(cx - cw / 2, cy - ch, cw, ch, ch / 2), circle(cx - cw * 0.12, cy - ch * 1.15, cw * 0.2), circle(cx + cw * 0.16, cy - ch * 0.95, cw * 0.14), circle(cx - cw * 0.33, cy - ch * 0.75, cw * 0.1)].map(pl => pl.map(([x, y]) => [x, Math.min(y, cy)])); };
-    const cl = U(196, 232); pieces.push({ d: 0, drift: [-50, -30], layers: [L(cloudP(cl[0], cl[1], 96 * s), 130, { ang: 90, a: [0.2, 0.85] })] });
+    const cl = U(250, 150); pieces.push({ d: 0, drift: [-50, -30], layers: [L(cloudP(cl[0], cl[1], 96 * s), 130, { ang: 90, a: [0.2, 0.85] })] });
     const string = (p, m, sz, dr) => { const lay = []; let y = p[1]; for (let i = 0; i < m; i++) { const k = 1 - 0.22 * i; lay.push(...crystal(p[0], y, sz * k * s, sz * 2.4 * k * s)); y += sz * 3.3 * k * s; } lay.push(L(drop(p[0], y + sz * 0.6 * s, sz * 0.32 * s, sz * 0.9 * s), 90, { ang: 90, a: [0.2, 0.7] })); pieces.push({ d: 0, drift: dr, layers: lay }); };
-    string(U(604, 196), 3, 9, [60, -20]); string(U(250, 60), 2, 8, [-20, -80]);
+    string(U(560, 190), 2, 8, [20, -60]);
   }
 
   function aboutArt(A) {
