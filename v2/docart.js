@@ -343,7 +343,7 @@
     // two concave coordinate sheets frame the card: one shifted up and to the left, one down and to the right (the card covers the rest).
     // The axes of the first run left-to-right and top-to-bottom, those of the second right-to-left and bottom-to-top.
     const frame = (xa, ya, xb, yb, ang, oc) => {
-      const PF = sheet([xa, ya], [xb, ya], [xb, yb], [xa, yb], -26, null), N = 60, edge = [], grid = [], nu = 12, nv = 10;
+      const PF = sheet([xa, ya], [xb, ya], [xb, yb], [xa, yb], -Math.min(26, 0.09 * Math.min(xb - xa, yb - ya)), null), N = 60, edge = [], grid = [], nu = Math.round((xb - xa) / 48), nv = Math.round((yb - ya) / 48);
       for (let i = 0; i <= N; i++) edge.push(PF(i / N, 0)); for (let i = 1; i <= N; i++) edge.push(PF(1, i / N)); for (let i = N - 1; i >= 0; i--) edge.push(PF(i / N, 1)); for (let i = N - 1; i > 0; i--) edge.push(PF(0, i / N));
       for (let k = 1; k < nu; k++) { const a = []; for (let i = 0; i <= N; i++) a.push(PF(k / nu, i / N)); grid.push(a); }
       for (let k = 1; k < nv; k++) { const a = []; for (let i = 0; i <= N; i++) a.push(PF(i / N, k / nv)); grid.push(a); }
@@ -351,7 +351,7 @@
       pieces.push({ d: 0, layers: [L(edge, 244, { ang, a: [0.0, 0.3] }, { lines: [lines(grid, 0.8, dark(0.34)), lines([edge], 1.2, dark(0.5), true)] }), axis(o, e1), axis(o, e2), L(circle(o[0], o[1], 4.5), 40, null)] });
     };
     frame(A.l - 58, A.t - 46, A.r - 110, A.b - 90, 200, 0);
-    frame(A.l + 110, A.t + 90, A.r + 58, A.b + 46, 20, 1);
+    frame(A.r - 236, A.b - 150, A.r + 44, A.b + 36, 20, 1);   // small: it only balances the first one across the diagonal
     // 0) soft dark haze behind the whole mass
     const hz = U(480, 330);
     pieces.push({ d: 0, drift: [0, 0], layers: [L(circle(hz[0], hz[1], 350 * s), null, { rad: [0.5, 0.5], r: 0.5, a: [0.34, 0] })] });
