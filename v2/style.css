@@ -241,3 +241,7 @@ html.m6.art-narrow .pub, html.m7.art-narrow .pub, html.m8.art-narrow .pub { marg
 html.m6.art-narrow .card, html.m7.art-narrow .card, html.m8.art-narrow .card,
 html.m6.art-narrow .dataset, html.m7.art-narrow .dataset, html.m8.art-narrow .dataset { margin-bottom: 48px; }
 html.m6.art-narrow .repos, html.m7.art-narrow .repos, html.m8.art-narrow .repos { gap: 22px; }
+
+/* base (d1) and its variants d5 (timeline tubes) / d6 (art tucked behind the content) share the centred column */
+html.d5:not(.art-narrow) .sec, html.d6:not(.art-narrow) .sec { margin-left: max(16px, calc(50vw - 470px)); }
+html.d5:not(.art-narrow) .sec { margin-left: max(16px, calc(50vw - 520px)); }

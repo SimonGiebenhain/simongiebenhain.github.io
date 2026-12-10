@@ -10,7 +10,7 @@
   // 2 art bands between papers, 3 art in the right margin, 4 full-screen opening, 5 = 2 + 4
   const QS = new URLSearchParams(location.search);
   const MOB = +(QS.get('m') || window.MOBILE_MODE || 0);
-  const DESK = +(QS.get('d') || window.DESK_MODE || 0);
+  const DESK = +(QS.get('d') ?? window.DESK_MODE ?? ((window.ART_CONFIG || {}).streams ? 0 : 1));   // 1 = chosen base
   document.documentElement.classList.add('m' + MOB, 'd' + DESK);
   // phone 6-8 are calmer variants of the margin layout (3)
   const marginLike = MOB === 3 || MOB >= 6;
@@ -19,7 +19,11 @@
   // keep: share of pieces kept (largest first), spark: sparkles per artwork, alpha: overall strength
   const DESKP = {
     0: { mot: 1, wob: 1, keep: 1, spark: 70, alpha: 1 },
-    1: { mot: 0.45, wob: 0.35, keep: 0.75, spark: 30, alpha: 1, cx: 0.78, ws: 0.44, hs: 0.95 },
+    // 1 = base: calm, taller-than-wide artworks, gradual piece-by-piece transitions
+    1: { mot: 0.45, wob: 0.35, keep: 0.75, spark: 30, alpha: 1, cx: 0.81, ws: 0.54, hs: 0.78, sx: 0.76, sy: 1.2, grad: true },
+    5: { mot: 0.45, wob: 0.35, keep: 0.75, spark: 30, alpha: 1, cx: 0.845, ws: 0.5, hs: 0.78, sx: 0.72, sy: 1.2, grad: true, tubes: true },
+    6: { mot: 0.45, wob: 0.35, keep: 0.75, spark: 30, alpha: 0.92, cx: 0.76, ws: 0.6, hs: 0.84, sx: 0.76, sy: 1.2, grad: true },
+    9: { mot: 0.45, wob: 0.35, keep: 0.75, spark: 30, alpha: 1, cx: 0.78, ws: 0.44, hs: 0.95 },
     2: { mot: 0.3, wob: 0.25, keep: 0.6, spark: 16, alpha: 0.85, cx: 0.85, ws: 0.34, hs: 0.85 },
     3: { mot: 0, wob: 0.2, keep: 0.65, spark: 20, alpha: 0.7, cx: 0.78, ws: 0.44, hs: 0.95, fade: true },
     4: { mot: 0.3, wob: 0.25, keep: 0.75, spark: 24, alpha: 1, cx: 0.81, ws: 0.4, hs: 0.9 },
@@ -595,7 +599,11 @@
       const keepSet = new Set(rest.slice(0, Math.ceil(rest.length * P0.keep)));
       c.pieces = c.pieces.filter(p => p.d <= 0.05 || p.rib || keepSet.has(p));
     }
-    for (const p of c.sparkles) { prepare(p, r); p.ox = c.ox || 0; }
+    if (P0.tubes) c.pieces = c.pieces.filter(p => !p.rib);   // keyword ribbons are replaced by the timeline tubes
+    // order in which pieces leave / arrive during a transition: top of the artwork first
+    const main = c.pieces.filter(p => p.d > 0.05 && !p.rib).sort((x, y) => x.cy - y.cy);
+    c.pieces.forEach(p => (p.ord = 0.5)); main.forEach((p, j) => (p.ord = j / Math.max(1, main.length - 1)));
+    for (const p of c.sparkles) { prepare(p, r); p.ox = c.ox || 0; p.ord = r(); }
     c.baked = false;
     c.index = i;
   });
@@ -609,7 +617,7 @@
     const AC = window.ART_CONFIG || {};
     const S = wide ? Math.min(H * (AC.hScale || 1.12), W * (AC.wScale || 0.64)) : Math.min(W * 1.15, H * 0.85);
     layout = { cx: wide ? W * (AC.cx || 0.64) : W * 0.5, cy: H * 0.53, k: S / 1000, wide };
-    if (wide && DESKP.cx) layout = { cx: W * DESKP.cx, cy: H * 0.53, k: Math.min(H * DESKP.hs, W * DESKP.ws) / 1000, wide };
+    if (wide && DESKP.cx) layout = { cx: W * DESKP.cx, cy: H * 0.53, k: Math.min(H * DESKP.hs, W * DESKP.ws) / 1000, wide, sx: DESKP.sx || 1, sy: DESKP.sy || 1 };
     if (!wide && (MOB === 3 || MOB === 6)) layout = { cx: W * 0.96, cy: H * 0.5, k: (H * 0.8) / 1000, wide };
     if (!wide && MOB === 7) layout = { cx: W * 0.9, cy: H * 0.5, k: (H * 0.72) / 1000, wide };
     document.documentElement.classList.toggle('art-narrow', !wide);
@@ -684,7 +692,8 @@
   function states() {
     const focus = scrollY + H * 0.5, n = comps.length;
     const hgt = j => sections[j] ? sections[j].bottom - sections[j].top : H;
-    const Tb = j => Math.min(H * 0.8, 0.5 * Math.min(hgt(j), hgt(j + 1)));
+    const GR = !!CALM().grad;
+    const Tb = j => Math.min(H * (GR ? 1.15 : 0.8), 0.5 * Math.min(hgt(j), hgt(j + 1)));
     const st = [];
     const loadP = reduceMotion ? 1 : ease(clamp((performance.now() - t0 - 150) / 1700));
     for (let i = 0; i < n; i++) {
@@ -717,10 +726,22 @@
       if (!layout.wide && MOB === 1) alpha *= strip ? 1 - 0.5 * strip.fan : 0.5;   // faint behind the cards once fanned out
       const span = Math.max(1, sec.bottom - sec.top);
       const drift = clamp((focus - sec.top) / span, -0.5, 1.5) - 0.5;
+      if (CP.grad && layout.wide) {
+        // gradual: the artwork loosens slowly while its zone scrolls by, then the change speeds up at the end;
+        // pieces leave and arrive one after another (see xformArt), so there is no single swap moment
+        const gz = clamp((focus - sec.top) / span);
+        const sIn = strip ? 0 : i === 0 ? 1 - loadP : 1 - clamp((inP - 0.35) / 0.65);   // the next artwork starts once the old one is thinning out
+        const sOut = i === n - 1 ? 0 : Math.min(1, 0.3 * Math.pow(gz, 2.2) + 0.7 * Math.pow(clamp(outP / 0.78), 1.6));
+        let al = strip ? Math.max(strip.vis, smooth(0, 0.35, inP)) : 1;
+        if (sIn >= 1 || sOut >= 1) al = 0;
+        st.push({ grad: true, sIn, sOut, intro: c.intro, outro: c.outro, travel, mot: CP.mot, gz,
+          scatter: CP.mot * (0.75 * ease(sIn) + 0.9 * sOut * sOut), collapse: 0, alpha: al * CP.alpha, drift: drift * CP.mot, dy: 0, strip, active: inP > 0.5 && outP < 0.5 });
+        continue;
+      }
       st.push({ scatter, collapse: Math.min(collapse, 1), alpha: alpha * CP.alpha, drift: drift * CP.mot, dy, strip, active: inP > 0.5 && outP < 0.5 });
     }
     // while a section's strip waits beside its banner, the previous artwork steps back
-    st.forEach((s, i) => { if (s.strip && i > 0) st[i - 1].alpha *= 1 - 0.95 * s.strip.vis * (1 - s.strip.fan); });
+    st.forEach((s, i) => { if (s.strip && i > 0) st[i - 1].alpha *= 1 - 0.95 * (s.grad ? smooth(H + 40, H * 0.5, s.strip.br.top) : s.strip.vis) * (1 - s.strip.fan); });
     return st;
   }
 
@@ -785,11 +806,12 @@
       const path = bez([30, bh0 * 0.1, bw0 * 0.3, -bh0 * 1.0, bw0 * 0.8, -bh0 * 1.15, bw0 + 40, -bh0 * 0.5, bw0 + 170, bh0 * 0.2, bw0 + 300, bh0 * 0.9, bw0 + 460, bh0 * 0.5], 30);
       const cum = [0]; for (let q = 1; q < path.length; q++) cum.push(cum[q - 1] + Math.hypot(path[q][0] - path[q - 1][0], path[q][1] - path[q - 1][1]));
       const at = t => { const d = t * cum[cum.length - 1]; let q = 1; while (q < cum.length - 1 && cum[q] < d) q++; const f = (d - cum[q - 1]) / ((cum[q] - cum[q - 1]) || 1); return [path[q - 1][0] + (path[q][0] - path[q - 1][0]) * f, path[q - 1][1] + (path[q][1] - path[q - 1][1]) * f, Math.atan2(path[q][1] - path[q - 1][1], path[q][0] - path[q - 1][0])]; };
+      c.slotPath = path;
       const n = order.length;
       order.forEach((p, j) => {
         const t = (j + 0.5) / n, [px, py, ang] = at(t), h = (62 + 80 * Math.pow(t, 1.1)) * szs[j];
         const w = asp[j] * h, bw = p.b[2] - p.b[0], bh = p.b[3] - p.b[1], side = (j % 2 ? 1 : -1) * (0.12 + 0.2 * r()) * h;
-        p.slot = { rel: true, rx: px - Math.sin(ang) * side, ry: py + Math.cos(ang) * side, rot: (r() - 0.5) * 0.5, sc: Math.min(w / bw, h / bh) / layout.k, j: t, h };
+        p.slot = { rel: true, ax: px, ay: py, rx: px - Math.sin(ang) * side, ry: py + Math.cos(ang) * side, rot: (r() - 0.5) * 0.5, sc: Math.min(w / bw, h / bh) / layout.k, j: t, h };
       });
       return;
     }
@@ -814,8 +836,19 @@
   }
   function xformArt(p, s, time, isSpark) {
     const { cx, cy, k } = layout;
-    let x = p.cx - 500 + (layout.wide ? p.ox : 0), y = p.cy - 500;
-    const sc0 = s.scatter, co = s.collapse;
+    let x = (p.cx - 500) * (layout.sx || 1) + (layout.wide ? p.ox : 0), y = (p.cy - 500) * (layout.sy || 1);
+    let sc0 = s.scatter, co = s.collapse, gdy = 0, ga = 1;
+    if (s.grad) {
+      const SG = 0.9, ord = isSpark ? p.ord : p.ord;
+      const ii = clamp(s.sIn * (1 + SG) - SG * (1 - ord)), oi = clamp(s.sOut * (1 + SG) - SG * ord);
+      const ei = ease(ii), eo = oi * oi;
+      if (!isSpark) {
+        sc0 = s.mot * ((s.intro === 'converge' ? 0.75 * ei : 0) + (s.outro === 'scatter' ? 0.9 * eo : 0.4 * eo));
+        co = s.mot * (s.intro === 'bloom' ? 0.85 * ei : 0);
+      }
+      gdy = H * 0.42 * (ei - eo) - (s.gz - 0.5) * H * 0.1;
+      ga = (1 - smooth(0.3, 0.9, ii)) * (1 - smooth(0.15, 0.75, oi));
+    }
     const fly = isSpark ? 120 + 260 * p.d : p.fly;
     x += p.dir[0] * fly * sc0; y += p.dir[1] * fly * sc0;
     const pull = 1 - 0.82 * co;
@@ -830,14 +863,14 @@
       rot += Math.sin(tt * 0.6) * 0.012 * p.d * wb;
       x += mx * 22 * p.d * wb; y += my * 14 * p.d * wb;
     }
-    let a = s.alpha;
+    let a = s.alpha * ga;
     if (isSpark) {
       const level = 0.32 + 0.75 * sc0 - 0.25 * co;
       a *= smooth(p.th, p.th + 0.12, level);
       if (!reduceMotion) a *= 0.75 + 0.25 * Math.sin(time * 0.0012 * p.fr + p.ph);
     }
     if (a <= 0.004) return null;
-    return { x: cx + x * k, y: cy + s.dy + y * k, rot, sc, a };
+    return { x: cx + x * k, y: cy + s.dy + gdy + y * k, rot, sc, a };
   }
 
   function frame(time) {
@@ -853,6 +886,16 @@
       if (s.alpha <= 0.003) return;
       if (!c.baked) bakeComp(c);
       if (s.strip) stripSlots(c, s.strip.br);
+      if (s.strip && layout.wide && c.slotPath && s.strip.fan < 0.6) {
+        // a string from the banner's tail through the waiting pieces, like bunting
+        const br = s.strip.br, sa = s.alpha * (1 - ease(s.strip.fan / 0.6));
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = sa;
+        ctx.strokeStyle = 'rgba(30,28,26,0.5)'; ctx.lineWidth = 1.1; ctx.beginPath();
+        c.slotPath.forEach(([x, y], q) => (q ? ctx.lineTo(br.left + x, br.top + y) : ctx.moveTo(br.left + x, br.top + y)));
+        ctx.stroke();
+        ctx.fillStyle = 'rgba(30,28,26,0.75)';
+        for (const p of c.pieces) if (p.slot && p.slot.rel) { ctx.beginPath(); ctx.arc(br.left + p.slot.ax, br.top + p.slot.ay, 2.6, 0, TAU); ctx.fill(); }
+      }
       for (const p of c.pieces) drawPiece(ctx, p, s, time, false);
       // every 4th sparkle floats in front of the page content
       c.sparkles.forEach((p, j) => drawPiece(fctx && j % 4 === 0 ? fctx : ctx, p, s, time, true));
