@@ -250,3 +250,12 @@ html.d5:not(.art-narrow) .sec { margin-left: max(16px, calc(50vw - 520px)); }
 html.d7:not(.art-narrow) .sec, html.d8:not(.art-narrow) .sec, html.d10:not(.art-narrow) .sec { margin-left: auto; margin-right: auto; }
 html.d7:not(.art-narrow) .sec-head, html.d8:not(.art-narrow) .sec-head, html.d10:not(.art-narrow) .sec-head { justify-content: center; }
 html.d7:not(.art-narrow) canvas.orn.banner, html.d8:not(.art-narrow) canvas.orn.banner, html.d10:not(.art-narrow) canvas.orn.banner { margin-left: 0; }
+
+/* ---- 2026-12-11: tighter section gaps, plain star total, name + stars repo cards ---- */
+#about.sec { min-height: 0; padding-bottom: 8px; }
+.sec { padding-bottom: 24px; }
+@media (min-width: 1000px) { .sec:not(#about) { padding-top: 84px; } }
+@media (max-width: 999px) { .sec:not(#about) { padding-top: 150px; } }
+.star-total { margin: 0 0 14px 4px; color: var(--muted); font-size: 14.5px; }
+.star-total b { font: 400 34px var(--serif); color: var(--ink); margin-right: 6px; font-variant-numeric: tabular-nums; }
+.repo { padding-top: 10px; padding-bottom: 10px; }

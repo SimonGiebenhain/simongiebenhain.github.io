@@ -9,7 +9,7 @@
   // phone variants, chosen with ?m=N (prototype switch): 0 strips only, 1 fan-out across the page,
   // 2 art bands between papers, 3 art in the right margin, 4 full-screen opening, 5 = 2 + 4
   const QS = new URLSearchParams(location.search);
-  const MOB = +(QS.get('m') || window.MOBILE_MODE || 0);
+  const MOB = +(QS.get('m') ?? window.MOBILE_MODE ?? 6);   // 6 = margin art, gaps between boxes, calm motion
   const DESK = +(QS.get('d') ?? window.DESK_MODE ?? ((window.ART_CONFIG || {}).streams ? 0 : 6));   // 6 = content left of centre, art tucked behind it on the right
   document.documentElement.classList.add('m' + MOB, 'd' + DESK);
   // phone 6-8 are calmer variants of the margin layout (3)
@@ -719,7 +719,7 @@
       if (sec.banner) {
         const br = sec.banner.getBoundingClientRect();
         // fan-out runs while the banner travels from 75 % to 20 % of the screen height
-        const fan = layout.wide || narrowFan ? smooth(H * 0.75, H * 0.2, br.top) : 0;
+        const fan = layout.wide ? smooth(H * 0.75, H * 0.2, br.top) : narrowFan ? smooth(H * 0.42, H * 0.1, br.top) : 0;   // phones: the bunting stays intact until the banner is near the top
         const vis = smooth(H + 40, H - 80, br.top) * (layout.wide || narrowFan ? 1 : 1 - smooth(60, -br.height, br.top));
         strip = { fan, vis, br };
         ein = 0;
@@ -862,15 +862,30 @@
       const path = layout.ctr
         // centred: bunting across the page, from the left margin over the banner into the right margin
         ? bez([-290, bh0 * 1.15, -210, -bh0 * 0.7, bw0 * 0.12, -bh0 * 1.3, bw0 * 0.5, -bh0 * 1.3, bw0 * 0.88, -bh0 * 1.3, bw0 + 210, -bh0 * 0.7, bw0 + 290, bh0 * 1.15], 30)
-        : bez([30, bh0 * 0.1, bw0 * 0.3, -bh0 * 1.0, bw0 * 0.8, -bh0 * 1.15, bw0 + 40, -bh0 * 0.5, bw0 + 170, bh0 * 0.2, bw0 + 300, bh0 * 0.9, bw0 + 460, bh0 * 0.5], 30);
+        : bez([30, bh0 * 0.0, bw0 * 0.3, -bh0 * 0.5, bw0 * 0.8, -bh0 * 0.55, bw0 + 40, -bh0 * 0.25, bw0 + 170, bh0 * 0.25, bw0 + 300, bh0 * 0.95, bw0 + 470, bh0 * 0.55], 30) || bez([30, bh0 * 0.1, bw0 * 0.3, -bh0 * 1.0, bw0 * 0.8, -bh0 * 1.15, bw0 + 40, -bh0 * 0.5, bw0 + 170, bh0 * 0.2, bw0 + 300, bh0 * 0.9, bw0 + 460, bh0 * 0.5], 30);
       const cum = [0]; for (let q = 1; q < path.length; q++) cum.push(cum[q - 1] + Math.hypot(path[q][0] - path[q - 1][0], path[q][1] - path[q - 1][1]));
       const at = t => { const d = t * cum[cum.length - 1]; let q = 1; while (q < cum.length - 1 && cum[q] < d) q++; const f = (d - cum[q - 1]) / ((cum[q] - cum[q - 1]) || 1); return [path[q - 1][0] + (path[q][0] - path[q - 1][0]) * f, path[q - 1][1] + (path[q][1] - path[q - 1][1]) * f, Math.atan2(path[q][1] - path[q - 1][1], path[q][0] - path[q - 1][0])]; };
       c.slotPath = path;
       const n = order.length;
       order.forEach((p, j) => {
-        const t = (j + 0.5) / n, [px, py, ang] = at(t), ce = Math.abs(2 * t - 1), h = (layout.ctr ? 56 + 64 * Math.pow(ce, 1.2) : 62 + 80 * Math.pow(t, 1.1)) * szs[j];
+        const t = (j + 0.5) / n, [px, py, ang] = at(t), ce = Math.abs(2 * t - 1), h = (layout.ctr ? 56 + 64 * Math.pow(ce, 1.2) : 40 + 104 * Math.pow(t, 1.5)) * szs[j];
         const w = asp[j] * h, bw = p.b[2] - p.b[0], bh = p.b[3] - p.b[1], side = (j % 2 ? 1 : -1) * (0.12 + 0.2 * r()) * h;
         p.slot = { rel: true, ax: px, ay: py, rx: px - Math.sin(ang) * side, ry: py + Math.cos(ang) * side, rot: (r() - 0.5) * 0.5, sc: Math.min(w / bw, h / bh) / layout.k, j: layout.ctr ? ce : t, h };
+      });
+      return;
+    }
+    {
+      // phone: bunting from the left screen edge, arching over the banner, down to the right edge; larger towards the ends
+      const bw0 = br.width, bh0 = br.height, xl = 8 - br.left, xrr = W - 8 - br.left, xm = (xl + xrr) / 2;
+      const path = bez([xl + 6, bh0 * 0.55, xl + 10, -bh0 * 0.9, xm - 60, -bh0 * 1.25, xm, -bh0 * 1.25, xm + 60, -bh0 * 1.25, xrr - 10, -bh0 * 0.9, xrr - 6, bh0 * 0.55], 30);
+      const cum = [0]; for (let q = 1; q < path.length; q++) cum.push(cum[q - 1] + Math.hypot(path[q][0] - path[q - 1][0], path[q][1] - path[q - 1][1]));
+      const at = t => { const d = t * cum[cum.length - 1]; let q = 1; while (q < cum.length - 1 && cum[q] < d) q++; const f = (d - cum[q - 1]) / ((cum[q] - cum[q - 1]) || 1); return [path[q - 1][0] + (path[q][0] - path[q - 1][0]) * f, path[q - 1][1] + (path[q][1] - path[q - 1][1]) * f, Math.atan2(path[q][1] - path[q - 1][1], path[q][0] - path[q - 1][0])]; };
+      c.slotPath = path;
+      const n = order.length, per = cum[cum.length - 1] / n;
+      order.forEach((p, j) => {
+        const t = (j + 0.5) / n, [px, py, ang] = at(t), ce = Math.abs(2 * t - 1), h = Math.min(per * 1.5, 34 + 30 * ce) * szs[j];
+        const w = asp[j] * h, bw = p.b[2] - p.b[0], bh = p.b[3] - p.b[1], side = (j % 2 ? 1 : -1) * (0.1 + 0.15 * r()) * h;
+        p.slot = { rel: true, ax: px, ay: py, rx: px - Math.sin(ang) * side, ry: py + Math.cos(ang) * side, rot: (r() - 0.5) * 0.5, sc: Math.min(w / bw, h / bh) / layout.k, j: ce, h };
       });
       return;
     }
@@ -952,7 +967,7 @@
       if (!c.baked) bakeComp(c);
       if (layout.wings) layoutWings(c);
       if (s.strip) stripSlots(c, s.strip.br);
-      if (s.strip && layout.wide && c.slotPath && s.strip.fan < 0.6) {
+      if (s.strip && c.slotPath && s.strip.fan < 0.6) {
         // a string from the banner's tail through the waiting pieces, like bunting
         const br = s.strip.br, sa = s.alpha * (1 - ease(s.strip.fan / 0.6));
         ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.globalAlpha = sa;

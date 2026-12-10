@@ -93,20 +93,14 @@ def pub_html(p):
 REPOS = [  # (repo, label, what, stars as of 2026-12-07)
     ("SimonGiebenhain/pixel3dmm", "Pixel3DMM", "Single-image 3D face reconstruction", 547),
     ("SimonGiebenhain/NPHM", "NPHM", "Neural parametric head model + dataset", 287),
-    ("tobias-kirschstein/nersemble", "NeRSemble", "Multi-view head radiance fields", 262),
-    ("tobias-kirschstein/gghead", "GGHead", "3D Gaussian head GAN", 190),
     ("SimonGiebenhain/MonoNPHM", "MonoNPHM", "Monocular dynamic head reconstruction", 190),
-    ("tobias-kirschstein/diffusion-avatars", "DiffusionAvatars", "Deferred diffusion head avatars", 179),
-    ("tobias-kirschstein/flexavatar", "FlexAvatar", "Complete 3D head avatars", 111),
-    ("tobias-kirschstein/nersemble-data", "nersemble-data", "Download + loading tools for NeRSemble", 101),
     ("SimonGiebenhain/video-diffusion-avatars", "Video Diffusion Avatars", "Controllable avatars from VDMs", 73),
     ("SimonGiebenhain/Pix2NPHM", "Pix2NPHM", "Single-image NPHM regression", 72),
-    ("jonathsch/becominglit", "BecomingLit", "Relightable Gaussian avatars", 41),
     ("SimonGiebenhain/AIR-Nets", "AIR-Nets", "Attention-based implicit shape representation", 34),
 ]
 repo_html = "".join(
     f'<a class="repo" href="https://github.com/{r}"><div class="top"><span class="name">{n}</span>'
-    f'<span class="stars" data-repo="{r}">★ {s:,}</span></div><div class="what">{w}</div></a>'
+    f'<span class="stars" data-repo="{r}">★ {s:,}</span></div></a>'
     for r, n, w, s in REPOS)
 total = sum(s for *_, s in REPOS)
 

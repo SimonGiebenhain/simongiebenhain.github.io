@@ -62,7 +62,7 @@
 
     <section class="sec" id="code" data-comp="2">
       <div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Code & Data" data-sub="{{TOTAL_STARS}} GitHub stars · 3 datasets" data-set="code"></canvas><h2 class="sr">Code &amp; Data</h2></div>
-      <p class="card pad">Most projects come with open code; together the repositories have <b>{{TOTAL_STARS}}</b> GitHub stars. <span class="small">Star counts refresh live from GitHub.</span></p>
+      <p class="star-total"><b id="star-total">{{TOTAL_STARS}}</b> <span>★ GitHub stars across my repositories</span></p>
       <div class="repos">{{REPOS}}</div>
 
       <h3 class="card tag">Datasets</h3>
@@ -151,6 +151,8 @@
         } catch (e) {}
       }
       if (cache) els.forEach(e => { const n = cache.s[e.dataset.repo.toLowerCase()]; if (n != null) e.textContent = '★ ' + n.toLocaleString('en'); });
+      const tot = els.reduce((a, e) => a + (parseInt(e.textContent.replace(/[^0-9]/g, ''), 10) || 0), 0), te = document.getElementById('star-total');
+      if (te && tot) te.textContent = tot.toLocaleString('en');
     })();
   </script>
 </body>

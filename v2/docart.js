@@ -201,6 +201,132 @@
     for (let k = 0; k < 8; k++) { const x = X(240 + r() * 520), y = Y(-60 + r() * 900); if (x > W - 12 || x < xr + 20 || (x < laneC + 70 && y < neckY + 40)) continue; pieces.push({ d: 0, drift: [(r() - 0.5) * 200, (r() - 0.5) * 200], layers: r() < 0.5 ? crystal(x, y, 7 + r() * 8, 18 + r() * 16) : [L(circle(x, y, 2 + r() * 3.5, 12), 90, null)] }); }
   }
 
+  // ---------- About artworks without bottleneck (?a=1..3): a convex, sharp-cornered coordinate sheet next to the card ----------
+  const ABOUT = +(new URLSearchParams(location.search).get('a') ?? window.ABOUT_MODE ?? 1);
+  // convex sheet: four sharp corners, edges bowed outwards, optional bump in the interior (zero at the rim)
+  function sheet(c00, c10, c11, c01, bow, bump) {
+    const un = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
+    const eu = un(c00, c10), ev = un(c00, c01);
+    return (u, v) => {
+      const x = (1 - u) * (1 - v) * c00[0] + u * (1 - v) * c10[0] + u * v * c11[0] + (1 - u) * v * c01[0];
+      const y = (1 - u) * (1 - v) * c00[1] + u * (1 - v) * c10[1] + u * v * c11[1] + (1 - u) * v * c01[1];
+      const bu = bow * Math.sin(Math.PI * v) * (2 * u - 1), bv = bow * Math.sin(Math.PI * u) * (2 * v - 1);
+      return [x + eu[0] * bu + ev[0] * bv, y + eu[1] * bu + ev[1] * bv - (bump ? bump(u, v) * Math.sin(Math.PI * u) * Math.sin(Math.PI * v) : 0)];
+    };
+  }
+  function sheetPiece(P, nu, nv, tone, drift) {
+    const N = 60, edge = [], grid = [];
+    for (let i = 0; i <= N; i++) edge.push(P(i / N, 0));
+    for (let i = 1; i <= N; i++) edge.push(P(1, i / N));
+    for (let i = N - 1; i >= 0; i--) edge.push(P(i / N, 1));
+    for (let i = N - 1; i > 0; i--) edge.push(P(0, i / N));
+    for (let k = 1; k < nu; k++) { const a = []; for (let i = 0; i <= N; i++) a.push(P(k / nu, i / N)); grid.push(a); }
+    for (let k = 1; k < nv; k++) { const a = []; for (let i = 0; i <= N; i++) a.push(P(i / N, k / nv)); grid.push(a); }
+    pieces.push({ d: 0, drift, layers: [L(edge.map(([x, y]) => [x + 7, y + 9]), 60, null, { op: 0.1 }), L(edge, 246, { ang: 25, a: [0.0, 0.95] }, { lines: [lines(grid, 0.8, 'rgba(255,255,255,0.5)'), lines([edge], 1.2, 'rgba(30,28,26,0.55)', true)] })] });
+  }
+  const label = (a, b, str, size = 12, color = 'rgba(30,28,26,0.78)') => { const pts = []; for (let i = 0; i <= 20; i++) pts.push([a[0] + (b[0] - a[0]) * i / 20, a[1] + (b[1] - a[1]) * i / 20]); return L([pts[0], pts[1]], null, null, { text: { line: pts, str, size, color, spacing: 0.6 } }); };
+  const axis = (a, b, w = 1.4) => L(arrow(a[0], a[1], b[0], b[1], 11), 40, null, { lines: [lines([[a, b]], w, 'rgba(30,28,26,0.8)', true)] });
+  function headPiece(hx, hb, s, drift) {
+    const X = lx => hx + (lx - 472) * s, Y = ly => hb - (800 - ly) * s;
+    const headPts = HEAD.map(([x, y]) => [X(x), Y(y)]);
+    const iso = []; for (let k = 0; k < 10; k++) iso.push(ellipse(X(520), Y(420), (30 + 28 * k) * s, (40 + 36 * k) * s, -0.2));
+    pieces.push({ d: 0, drift, layers: [
+      L(headPts.map(([x, y]) => [x + 9, y + 10]), 60, null, { op: 0.14 }),
+      L(headPts, 233, { ang: 15, a: [0.0, 0.58] }, { lines: [lines(iso, 0.9, 'rgba(255,255,255,0.7)'), lines([headPts], 1.4, 'rgba(30,28,26,0.6)', true)] }),
+      ...eye(X(372), Y(380), 40 * s, -3),
+    ] });
+    return { X, Y };
+  }
+  const FACE = [[346, 318], [372, 380], [298, 452], [322, 488], [332, 548]];
+  function aboutNew(A) {
+    const W = document.documentElement.clientWidth;
+    const x0 = A.r - 150, x1 = W - 12, y0 = 86, y1 = A.b + 44, w = x1 - x0, h = y1 - y0;
+    if (w < 420) return;
+    const at = (fx, fy) => [x0 + fx * w, y0 + fy * h], r = rng(31);
+    const disc = (c, R, dr) => pieces.push({ d: 0, drift: dr, layers: [L(circle(c[0], c[1], R), 214, { ang: 45, a: [0.0, 0.6] }, { lines: [lines([circle(c[0], c[1], R * 0.78), circle(c[0], c[1], R * 0.56)], 0.8, 'rgba(255,255,255,0.45)')] })] });
+    const cairn = (x, y, s, dr) => pieces.push({ d: 0, drift: dr, layers: [L(ellipse(x, y, 72 * s, 18 * s), 196, { ang: 90, a: [0.1, 0.7] }), L(ellipse(x + 4 * s, y - 33 * s, 48 * s, 16 * s), 140, { ang: 80, a: [0.15, 0.8] }), L(circle(x + 2 * s, y - 69 * s, 22 * s), 236, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] })] });
+    // flowing folded band, cloud and strings of diamonds: the vocabulary of the reference artworks
+    const flow = (f, w0, w1, tone, ang, dr, sw = 0.35) => { const c = bez(f.flatMap((v, i) => (i % 2 ? y0 + v * h : x0 + v * w)), 60); pieces.push({ d: 0, drift: dr, layers: [L(ribbon(c, w0, w1, sw), 246, { ang, a: [0.0, 0.92] }, { lines: [lines([offsetLine(c, -w0 * 0.22), offsetLine(c, 0), offsetLine(c, w0 * 0.22)], 0.8, 'rgba(255,255,255,0.5)')] })] }); };
+    const cloudP = (cx, cy, cw) => { const ch = cw * 0.16; return [rrect(cx - cw / 2, cy - ch, cw, ch, ch / 2), circle(cx - cw * 0.12, cy - ch * 1.15, cw * 0.2), circle(cx + cw * 0.16, cy - ch * 0.95, cw * 0.14), circle(cx - cw * 0.33, cy - ch * 0.75, cw * 0.1)].map(pl => pl.map(([x, y]) => [x, Math.min(y, cy)])); };
+    const cloud = (p, cw, dr) => pieces.push({ d: 0, drift: dr, layers: [L(cloudP(p[0], p[1], cw), 150, { ang: 90, a: [0.15, 0.8] })] });
+    const string = (p, n, sz, dr) => { const lay = []; let y = p[1]; for (let i = 0; i < n; i++) { const k = 1 - 0.22 * i; lay.push(...crystal(p[0], y, sz * k, sz * 2.4 * k)); y += sz * 3.3 * k; } lay.push(L(drop(p[0], y + sz * 0.6, sz * 0.32, sz * 0.9), 90, { ang: 90, a: [0.2, 0.7] })); pieces.push({ d: 0, drift: dr, layers: lay }); };
+    const sparks = (n, ok) => { for (let k = 0; k < n; k++) { const p = at(0.24 + r() * 0.74, r()); if (!ok(p)) continue; pieces.push({ d: 0, drift: [(r() - 0.5) * 200, (r() - 0.5) * 200], layers: r() < 0.5 ? crystal(p[0], p[1], 7 + r() * 9, 18 + r() * 18) : [L(circle(p[0], p[1], 2 + r() * 3.5, 12), 90, null)] }); } };
+
+    if (ABOUT === 1) {
+      // 1) latent space -> avatar: a curved latent sheet with samples and an optimisation path; one code is decoded into the head
+      const P = sheet(at(0.0, 0.66), at(0.5, 0.44), at(0.97, 0.72), at(0.44, 0.985), 14, (u, v) => 0.2 * h * Math.exp(-((u - 0.52) ** 2 + (v - 0.48) ** 2) / 0.07) - 0.06 * h * Math.exp(-((u - 0.2) ** 2 + (v - 0.7) ** 2) / 0.03));
+      const s = Math.min((0.5 * h) / 578, (0.34 * w) / 378), hx = x0 + 0.63 * w, hb = y0 + 0.6 * h;
+      flow([1.03, 0.0, 0.74, 0.06, 1.02, 0.34, 0.8, 0.5, 0.62, 0.64, 0.52, 0.9, 0.2, 0.84], 190 * s, 46 * s, 236, 70, [60, -20]);
+      disc([hx + 150 * s, hb - 470 * s], 118 * s, [50, -60]);
+      sheetPiece(P, 13, 13, 238, [10, 50]);
+      const o = P(0, 1), e1 = P(0.22, 1), e2 = P(0, 0.74);
+      pieces.push({ d: 0, drift: [0, 40], layers: [axis(o, e1), axis(o, e2), L(circle(o[0], o[1], 4), 40, null)] });
+      // samples on the sheet (three soft clusters) and a descent path up the hill
+      const dots = [[], [], []];
+      for (let k = 0; k < 54; k++) { const g = k % 3, c = [[0.28, 0.42], [0.74, 0.62], [0.45, 0.8]][g], u = c[0] + (r() - 0.5) * 0.3, v = c[1] + (r() - 0.5) * 0.3; if (u < 0.06 || u > 0.94 || v < 0.06 || v > 0.94) continue; const p = P(u, v); dots[g].push(circle(p[0], p[1], 2.2 + r() * 2.2, 10)); }
+      pieces.push({ d: 0, drift: [10, 50], layers: [L(dots[0], 40, null), L(dots[1], 246, null, { lines: [lines(dots[1], 0.7, 'rgba(30,28,26,0.55)', true)] }), L(dots[2], 246, null, { lines: [lines(dots[2], 0.7, 'rgba(30,28,26,0.55)', true)] })] });
+      const path = [], steps = [];
+      for (let i = 0; i <= 40; i++) { const t = i / 40; path.push(P(0.16 + 0.37 * t + 0.08 * Math.sin(t * 5), 0.84 - 0.36 * t)); }
+      for (let i = 0; i < 9; i++) { const p = path[Math.round(i * 4.6)]; steps.push(circle(p[0], p[1], 1.6 + i * 0.45, 10)); }
+      const z = path[40];
+      pieces.push({ d: 0, drift: [10, 50], layers: [lineLayer([path], 1.1, 'rgba(255,255,255,0.75)'), L(steps, 30, null), L(circle(z[0], z[1], 11), 236, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] }, { lines: [lines([circle(z[0], z[1], 11)], 1, 'rgba(30,28,26,0.6)', true)] })] });
+      const { X, Y } = headPiece(hx, hb, s, [30, -30]);
+      cairn(X(490), Y(210), s, [20, -90]);
+      // decoder: the code z fans out onto the face
+      const fan = FACE.map(([fx, fy]) => { const t = [X(fx) - 8, Y(fy)]; return { c: bez([z[0], z[1] - 12, z[0] - 30 * s, z[1] - 120 * s, t[0] - 90 * s, t[1] + 30 * s, t[0], t[1]], 30), t }; });
+      pieces.push({ d: 0, drift: [0, 0], layers: [...fan.map((f, k) => L(ribbon(f.c, 6.5, 1.6, 0), 50 + 36 * k, { ang: 0, a: [0.25, 0.25] })), L(fan.map(f => arrow(f.c[27][0], f.c[27][1], f.t[0], f.t[1], 9)), 50, null)] });
+      cloud(at(0.36, 0.3), 0.17 * w, [-30, -40]); string(at(0.3, 0.05), 3, 9, [-20, -80]); string([Math.min(W - 26, X(800)), Y(560)], 2, 8, [60, 30]);
+      const cams = [], arc = []; for (let i = 0; i <= 40; i++) { const t = Math.PI * (1.12 + 0.5 * i / 40); arc.push([X(480 + 390 * Math.cos(t)), Y(470 + 390 * Math.sin(t))]); if (i % 5 === 0) cams.push(circle(arc[i][0], arc[i][1], 8.5 * s)); }
+      pieces.push({ d: 0, drift: [-20, -70], layers: [L(cams, 70, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.8] }, { lines: [lines([arc], 1.1, 'rgba(30,28,26,0.4)', true)] })] });
+      sparks(12, p => p[1] < y0 + 0.4 * h && p[0] > A.r + 20 && (p[0] < z[0] - 150 * s || p[0] > X(730)));
+    } else if (ABOUT === 2) {
+      // 2) image -> network -> avatar: a pixel plane, a small network, and the head it predicts
+      const P = sheet(at(0.17, 0.2), at(0.385, 0.32), at(0.37, 0.86), at(0.13, 0.98), 10, null), nu = 8, nv = 10;
+      flow([0.2, 0.16, 0.42, -0.02, 0.6, 0.3, 0.8, 0.16, 0.96, 0.06, 1.04, 0.3, 0.9, 0.5], 60 * 1, 150 * 1, 236, 60, [40, -40]);
+      sheetPiece(P, nu, nv, 238, [-30, 30]);
+      const cells = [[], []]; for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const q = r(); if (q > 0.34) continue; (q < 0.14 ? cells[0] : cells[1]).push([P(i / nu, j / nv), P((i + 1) / nu, j / nv), P((i + 1) / nu, (j + 1) / nv), P(i / nu, (j + 1) / nv)]); }
+      pieces.push({ d: 0, drift: [-30, 30], layers: [L(cells[0], 70, null, { op: 0.75 }), L(cells[1], 150, null, { op: 0.6 })] });
+      const s = Math.min((0.62 * h) / 578, (0.27 * w) / 378), hx = x1 - 250 * s, hb = y0 + 0.84 * h;
+      disc([hx + 120 * s, hb - 480 * s], 112 * s, [50, -60]);
+      const { X, Y } = headPiece(hx, hb, s, [40, -20]);
+      cairn(X(490), Y(210), s, [20, -90]);
+      const cols = [4, 6, 6, 4], cx = k => x0 + w * (0.455 + 0.062 * k), cyN = y0 + 0.57 * h, gap = Math.min(46, (0.5 * h) / 5);
+      const node = (k, i) => [cx(k) + 6 * Math.sin(i * 1.7 + k), cyN + (i - (cols[k] - 1) / 2) * gap];
+      const edges = []; for (let k = 0; k < 3; k++) for (let i = 0; i < cols[k]; i++) for (let j = 0; j < cols[k + 1]; j++) edges.push([node(k, i), node(k + 1, j)]);
+      const inp = []; for (let i = 0; i < cols[0]; i++) { const a = P(1, 0.2 + 0.6 * i / (cols[0] - 1)); inp.push(...dashed([a[0] + 4, a[1]], node(0, i), 4, 4)); }
+      const out = FACE.slice(0, 4).map(([fx, fy], i) => { const a = node(3, i), t = [X(fx) - 8, Y(fy)]; return { c: bez([a[0], a[1], a[0] + 40 * s, a[1], t[0] - 50 * s, t[1], t[0], t[1]], 24), t }; });
+      pieces.push({ d: 0, drift: [0, 10], alpha: 0.95, layers: [lineLayer(edges, 0.6, 'rgba(30,28,26,0.22)'), lineLayer(inp, 0.9, 'rgba(30,28,26,0.4)'), ...out.map((f, k) => L(ribbon(f.c, 5.5, 1.6, 0), 60 + 30 * k, { ang: 0, a: [0.25, 0.25] })), L(out.map(f => arrow(f.c[21][0], f.c[21][1], f.t[0], f.t[1], 9)), 50, null)] });
+      cols.forEach((n, k) => { const cs = []; for (let i = 0; i < n; i++) { const p = node(k, i); cs.push(circle(p[0], p[1], 9.5)); } pieces.push({ d: 0, drift: [(k - 1.5) * 12, 20], layers: [L(cs, [226, 170, 120, 70][k], { rad: [0.35, 0.3], r: 1, a: [0.05, 0.75] }, { lines: [lines(cs, 0.9, 'rgba(30,28,26,0.5)', true)] })] }); });
+      // a neuron on a string of beads, a cloud and diamonds instead of labels
+      const nb = at(0.5, 0.12), den = []; for (let q = 0; q < 7; q++) { const t = q / 7 * TAU + 0.3, l = (30 + 16 * ((q * 7) % 3)); den.push(ribbon(bez([nb[0], nb[1], nb[0] + l * 0.5 * Math.cos(t + 0.3), nb[1] + l * 0.5 * Math.sin(t + 0.3), nb[0] + l * Math.cos(t), nb[1] + l * Math.sin(t)], 12), 4.5, 0.8, 0)); }
+      const beads = []; for (let q = 0; q < 6; q++) beads.push(circle(nb[0], nb[1] + 26 + q * 15, 4.2 - q * 0.45, 12));
+      pieces.push({ d: 0, drift: [0, -70], layers: [L(den, 60, null), L(beads, 60, null), ...eye(nb[0], nb[1], 26, 0)] });
+      cloud(at(0.78, 0.2), 0.16 * w, [40, -50]); string(at(0.66, 0.02), 3, 8, [10, -80]);
+      sparks(10, p => p[0] > A.r + 16 && p[1] > y0 + 0.24 * h && (p[1] < cyN - 3.2 * gap || p[1] > cyN + 3.2 * gap) && (p[0] < X(300) || p[0] > X(730)));
+    } else {
+      // 3) capture volume: the head on a ground grid with x / y / z axes, cameras around it, its back dissolving into 3D Gaussians
+      const P = sheet(at(0.02, 0.74), at(0.5, 0.56), at(0.97, 0.76), at(0.46, 0.985), 12, null);
+      const s = Math.min((0.66 * h) / 578, (0.36 * w) / 378), hx = x0 + 0.56 * w, hb = y0 + 0.8 * h;
+      flow([0.16, 0.5, 0.3, 0.2, 0.5, 0.42, 0.66, 0.2, 0.86, -0.04, 1.06, 0.2, 0.96, 0.44], 54, 170 * s, 236, 60, [40, -40]);
+      disc([hx + 170 * s, hb - 450 * s], 108 * s, [50, -60]);
+      sheetPiece(P, 12, 12, 238, [10, 50]);
+      const o = P(0.5, 1), ax1 = P(0.8, 1), ax2 = P(0.22, 1), ax3 = [o[0], o[1] - 0.2 * h];
+      pieces.push({ d: 0, drift: [0, 40], layers: [axis(o, ax1), axis(o, ax2), axis(o, ax3), L(circle(o[0], o[1], 4), 40, null), label([ax1[0] + 6, ax1[1] + 4], [ax1[0] + 30, ax1[1] + 4], 'x', 14), label([ax2[0] - 16, ax2[1] + 4], [ax2[0] + 10, ax2[1] + 4], 'y', 14), label([ax3[0] + 8, ax3[1] + 6], [ax3[0] + 30, ax3[1] + 6], 'z', 14)] });
+      // camera ring behind the head
+      const rc = [hx + 30 * s, hb - 330 * s], rx = Math.min(0.46 * w, 520 * s), ry = 0.13 * h, ring = ellipse(rc[0], rc[1], rx, ry), view = [], camsB = [], camsF = [];
+      for (let i = 0; i < 8; i++) { const t = (i + 0.35) / 8 * TAU, c = [rc[0] + rx * Math.cos(t), rc[1] + ry * Math.sin(t)], front = Math.sin(t) > 0; if (c[0] < A.r + 14 || c[0] > W - 16) continue; (front ? camsF : camsB).push(c); view.push(...dashed(c, [rc[0] + (c[0] - rc[0]) * 0.3, rc[1] + (c[1] - rc[1]) * 0.3 - 20 * s], 4, 5)); }
+      const camL = cs => cs.flatMap(c => eye(c[0], c[1], 34, c[0] < rc[0] ? 3 : -3));   // the cameras are eyes
+      pieces.push({ d: 0, drift: [0, -30], alpha: 0.9, layers: [lineLayer([ring], 1, 'rgba(30,28,26,0.35)'), lineLayer(view, 0.8, 'rgba(30,28,26,0.32)'), ...camL(camsB)] });
+      const { X, Y } = headPiece(hx, hb, s, [30, -20]);
+      // 3D Gaussians: the back of the head breaks up into splats
+      const sp = [[], [], []]; for (let k = 0; k < 46; k++) { const d = r(), a0 = -1.2 + r() * 2.1, rad = (150 + 330 * d) * s, c = [X(540) + rad * Math.cos(a0) * 1.05, Y(470) + rad * Math.sin(a0) * 0.95]; if (c[0] > W - 14 || c[1] < y0 || c[0] < X(540)) continue; const sz = (26 - 16 * d) * s; sp[k % 3].push(ellipse(c[0], c[1], sz * (0.8 + r()), sz * (0.3 + 0.4 * r()), r() * Math.PI)); }
+      pieces.push({ d: 0, drift: [90, -20], layers: [L(sp[0], 200, { ang: 60, a: [0.1, 0.6] }, { op: 0.85 }), L(sp[1], 130, { ang: 20, a: [0.1, 0.6] }, { op: 0.8 }), L(sp[2], 70, { ang: 100, a: [0.1, 0.6] }, { op: 0.75 })] });
+      pieces.push({ d: 0, drift: [0, 20], layers: camL(camsF) });
+      cloud(at(0.34, 0.16), 0.16 * w, [-30, -50]); string(at(0.27, 0.3), 3, 8, [-20, -40]);
+      sparks(9, p => p[1] < y0 + 0.3 * h && p[0] > A.r + 20 && (p[0] < X(300) || p[0] > X(730)));
+    }
+  }
+
   function aboutArt(A) {
     const { P, x0, y0, y1, xr, Hd, W } = gridPanel(A);
     // head (original composition coordinates) placed to the right; everything of the first artwork returns around it
@@ -428,8 +554,8 @@
     pieces = [];
     const wide = innerWidth >= 1000;
     const aboutEl = document.querySelector('.about-card');
-    const MOB = +(new URLSearchParams(location.search).get('m') || window.MOBILE_MODE || 0);
-    if (aboutEl) { if (wide) (CTR ? aboutCentered : aboutArt)(docRect(aboutEl)); else if (MOB === 4 || MOB === 5) mobileHero(); else aboutGrid(docRect(aboutEl), false); }
+    const MOB = +(new URLSearchParams(location.search).get('m') ?? window.MOBILE_MODE ?? 6);
+    if (aboutEl) { if (wide) (CTR ? aboutCentered : ABOUT > 0 ? aboutNew : aboutArt)(docRect(aboutEl)); else if (MOB === 4 || MOB === 5) mobileHero(); else aboutGrid(docRect(aboutEl), false); }
     if (CFG.streams && innerWidth >= 1100) buildStreams(docRect(aboutEl));
     if (wide && (DESK === 5 || DESK === 10)) buildTimeline(DESK === 10);
     const r = rng(1);
