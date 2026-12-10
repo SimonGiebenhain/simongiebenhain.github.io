@@ -10,7 +10,7 @@
   if (!A) return;
   const { gear, cube, leaf, eye, rrect, fibSphere, L, lines, ribbon, bez, offsetLine, circle, ellipse, arc, crystal, drop, prepare, bake, rng, gridSphere, arrow, getDPR } = A.lib;
   const CFG = window.ART_CONFIG || {};
-  const DESK = +(new URLSearchParams(location.search).get('d') ?? window.DESK_MODE ?? (CFG.streams ? 0 : 7));
+  const DESK = +(new URLSearchParams(location.search).get('d') ?? window.DESK_MODE ?? (CFG.streams ? 0 : 6));
   const CTR = DESK === 7 || DESK === 8 || DESK === 10;
   const TALL = DESK === 1 || DESK === 5 || DESK === 6;
   const cv = document.getElementById('docart');

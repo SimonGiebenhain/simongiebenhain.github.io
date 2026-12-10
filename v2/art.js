@@ -10,7 +10,7 @@
   // 2 art bands between papers, 3 art in the right margin, 4 full-screen opening, 5 = 2 + 4
   const QS = new URLSearchParams(location.search);
   const MOB = +(QS.get('m') || window.MOBILE_MODE || 0);
-  const DESK = +(QS.get('d') ?? window.DESK_MODE ?? ((window.ART_CONFIG || {}).streams ? 0 : 7));   // 7 = centred content, art in two wings
+  const DESK = +(QS.get('d') ?? window.DESK_MODE ?? ((window.ART_CONFIG || {}).streams ? 0 : 6));   // 6 = content left of centre, art tucked behind it on the right
   document.documentElement.classList.add('m' + MOB, 'd' + DESK);
   // phone 6-8 are calmer variants of the margin layout (3)
   const marginLike = MOB === 3 || MOB >= 6;
