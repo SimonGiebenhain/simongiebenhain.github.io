@@ -10,7 +10,7 @@
   // 2 art bands between papers, 3 art in the right margin, 4 full-screen opening, 5 = 2 + 4
   const QS = new URLSearchParams(location.search);
   const MOB = +(QS.get('m') || window.MOBILE_MODE || 0);
-  const DESK = +(QS.get('d') ?? window.DESK_MODE ?? ((window.ART_CONFIG || {}).streams ? 0 : 1));   // 1 = chosen base
+  const DESK = +(QS.get('d') ?? window.DESK_MODE ?? ((window.ART_CONFIG || {}).streams ? 0 : 7));   // 7 = centred content, art in two wings
   document.documentElement.classList.add('m' + MOB, 'd' + DESK);
   // phone 6-8 are calmer variants of the margin layout (3)
   const marginLike = MOB === 3 || MOB >= 6;
@@ -24,6 +24,11 @@
     5: { mot: 0.45, wob: 0.35, keep: 0.75, spark: 30, alpha: 1, cx: 0.845, ws: 0.5, hs: 0.78, sx: 0.72, sy: 1.2, grad: true, tubes: true },
     6: { mot: 0.45, wob: 0.35, keep: 0.75, spark: 30, alpha: 0.92, cx: 0.76, ws: 0.6, hs: 0.84, sx: 0.76, sy: 1.2, grad: true },
     9: { mot: 0.45, wob: 0.35, keep: 0.75, spark: 30, alpha: 1, cx: 0.78, ws: 0.44, hs: 0.95 },
+    // centred content: 7 = every artwork split into a left and a right wing, 8 = whole artworks alternating sides,
+    // 10 = artworks on the right, timeline tubes on the left
+    7: { mot: 0.45, wob: 0.35, keep: 0.8, spark: 34, alpha: 1, grad: true, ctr: true, wings: true },
+    8: { mot: 0.45, wob: 0.35, keep: 0.75, spark: 30, alpha: 1, grad: true, ctr: true, alt: true },
+    10: { mot: 0.45, wob: 0.35, keep: 0.75, spark: 30, alpha: 1, grad: true, ctr: true, tubes: true },
     2: { mot: 0.3, wob: 0.25, keep: 0.6, spark: 16, alpha: 0.85, cx: 0.85, ws: 0.34, hs: 0.85 },
     3: { mot: 0, wob: 0.2, keep: 0.65, spark: 20, alpha: 0.7, cx: 0.78, ws: 0.44, hs: 0.95, fade: true },
     4: { mot: 0.3, wob: 0.25, keep: 0.75, spark: 24, alpha: 1, cx: 0.81, ws: 0.4, hs: 0.9 },
@@ -618,6 +623,12 @@
     const S = wide ? Math.min(H * (AC.hScale || 1.12), W * (AC.wScale || 0.64)) : Math.min(W * 1.15, H * 0.85);
     layout = { cx: wide ? W * (AC.cx || 0.64) : W * 0.5, cy: H * 0.53, k: S / 1000, wide };
     if (wide && DESKP.cx) layout = { cx: W * DESKP.cx, cy: H * 0.53, k: Math.min(H * DESKP.hs, W * DESKP.ws) / 1000, wide, sx: DESKP.sx || 1, sy: DESKP.sy || 1 };
+    if (wide && DESKP.ctr) {
+      const wing = (W - 640) / 2;
+      if (DESKP.wings) layout = { cx: W / 2, cy: H * 0.53, k: clamp(Math.min(H * 0.8, wing * 2.3) / 1000, 0.4, 0.95), wide, wing, wings: true };
+      else layout = { cx: W - wing * 0.5, cxL: wing * 0.5, cxR: W - wing * 0.5, cy: H * 0.53, k: clamp(Math.min(H * 0.8, wing * 2.1) / 1000, 0.4, 0.95), wide, wing, sx: 0.62, sy: 1.3, alt: !!DESKP.alt, ctr: true };
+      layout.ctr = true;
+    }
     if (!wide && (MOB === 3 || MOB === 6)) layout = { cx: W * 0.96, cy: H * 0.5, k: (H * 0.8) / 1000, wide };
     if (!wide && MOB === 7) layout = { cx: W * 0.9, cy: H * 0.5, k: (H * 0.72) / 1000, wide };
     document.documentElement.classList.toggle('art-narrow', !wide);
@@ -785,13 +796,58 @@
     ctx.globalAlpha = 1;
   }
 
+  // centred layout: the pieces of an artwork are regrouped into two columns, one in each page margin.
+  // Pieces that overlap stay together; the groups are stacked top to bottom, and wide ones tuck behind the content.
+  function layoutWings(c) {
+    const key = [W, H].join(); if (c.wingKey === key) return; c.wingKey = key;
+    const k = layout.k, wing = layout.wing, main = c.pieces.filter(p => p.d > 0.05 && !p.rib);
+    const par = main.map((_, i) => i), find = i => (par[i] === i ? i : (par[i] = find(par[i])));
+    const ar = p => (p.b[2] - p.b[0]) * (p.b[3] - p.b[1]);
+    for (let i = 0; i < main.length; i++) for (let j = i + 1; j < main.length; j++) {
+      const A = main[i].b, B = main[j].b, ix = Math.min(A[2], B[2]) - Math.max(A[0], B[0]), iy = Math.min(A[3], B[3]) - Math.max(A[1], B[1]);
+      if (ix <= 0 || iy <= 0) continue;
+      const [sm, lg] = ar(main[i]) < ar(main[j]) ? [main[i], main[j]] : [main[j], main[i]], ov = (ix * iy) / ar(sm), ratio = ar(sm) / ar(lg);
+      // similar-sized pieces that overlap belong together; a small piece only when it sits in the middle of a large one
+      const mid = Math.abs(sm.cx - lg.cx) < (lg.b[2] - lg.b[0]) * 0.22 && Math.abs(sm.cy - lg.cy) < (lg.b[3] - lg.b[1]) * 0.22;
+      if ((ratio > 0.3 && ov > 0.3) || (ov > 0.6 && mid)) par[find(i)] = find(j);
+    }
+    const groups = {}; main.forEach((p, i) => (groups[find(i)] = groups[find(i)] || []).push(p));
+    const cl = Object.values(groups).map(ps => {
+      const b = [Math.min(...ps.map(p => p.b[0])), Math.min(...ps.map(p => p.b[1])), Math.max(...ps.map(p => p.b[2])), Math.max(...ps.map(p => p.b[3]))];
+      return { ps, w: b[2] - b[0], h: b[3] - b[1], cx: (b[0] + b[2]) / 2, cy: (b[1] + b[3]) / 2 };
+    }).sort((x, y) => y.w * y.h - x.w * x.h);
+    const first = c.index % 2 ? -1 : 1, hs = { '-1': 0, 1: 0 };
+    // the largest group takes one margin, the others fill the opposite one first
+    cl.forEach((g, j) => { g.side = j === 0 ? first : hs[-1] <= hs[1] ? -1 : 1; hs[g.side] += g.h; });
+    if (cl[0]) cl[0].f = Math.max(0.7, Math.min(1, (wing * 1.55) / (cl[0].w * k)));
+    const ribSide = -first, A = (H * 0.8) / k;
+    for (const side of [-1, 1]) {
+      const col = cl.filter(g => g.side === side).sort((x, y) => x.cy - y.cy), n = col.length; if (!n) continue;
+      const raw = col.reduce((s, g) => s + g.h * (g.f || 1), 0), grow = Math.max(1, Math.min(1.6, (0.72 * A) / raw));
+      col.forEach(g => { if (!g.f) g.f = Math.min(grow, Math.max(1, (wing - 30) / (g.w * k))); g.h *= g.f; g.w *= g.f; });
+      const sum = col.reduce((s, g) => s + g.h, 0), pad = side === ribSide && c.pieces.some(p => p.rib) ? 34 : 0;
+      let y, step;
+      if (sum <= A) { const gap = Math.min(110, (A - sum) / Math.max(1, n)); y = -(sum + gap * (n - 1)) / 2; step = g => g.h + gap; }
+      else { const f = (A - col[n - 1].h) / Math.max(1, sum - col[n - 1].h); y = -A / 2; step = g => g.h * f; }
+      col.forEach((g, j) => {
+        const wpx = g.w * k, inner = wing - 24 - pad;
+        const px = wpx <= inner ? (side < 0 ? pad + 12 + inner / 2 : W - pad - 12 - inner / 2) + (j % 2 ? 1 : -1) * (inner - wpx) * 0.3
+          : side < 0 ? pad + 12 + wpx / 2 : W - pad - 12 - wpx / 2;
+        const ty = y + g.h / 2; y += step(g);
+        for (const p of g.ps) { p.wx = (px - W / 2) / k + (p.cx - g.cx) * g.f; p.wy = ty + (p.cy - g.cy) * g.f; p.wsc = g.f; }
+      });
+    }
+    for (const p of c.pieces) if (p.rib) { p.wx = ((ribSide < 0 ? 30 : W - 30) - W / 2) / k; p.wy = 0; p.wrot = ribSide < 0 ? -Math.PI / 2 : Math.PI / 2; p.wsc = 0.85; }
+    for (const p of c.sparkles) { const side = p.cx < 500 ? -1 : 1; p.wx = ((side < 0 ? wing / 2 : W - wing / 2) - W / 2) / k + (p.cx - 500 - side * 250) * 0.5; p.wy = (p.cy - 500) * 1.2; }
+    c.slotKey = null;
+  }
   function stripSlots(c, br) {
     const wide = layout.wide, items = c.pieces.filter(p => p.d > 0.05 && !p.rib);
     const key = [Math.round(br.left), Math.round(br.width), W].join();
     if (c.slotKey === key) return;
     c.slotKey = key;
     const x0 = wide ? br.right - 6 : 14, x1 = W - (wide ? 30 : 14), gap = wide ? 10 : 6;
-    const order = items.slice().sort((a, b) => a.cx - b.cx);
+    const order = items.slice().sort((a, b) => (layout.wings ? a.wx - b.wx : a.cx - b.cx));
     const asp = order.map(p => clamp((p.b[2] - p.b[0]) / Math.max(1, p.b[3] - p.b[1]), 0.45, 2.4));
     // a loose cluster in two rows: sizes vary, pieces tilt a little and overlap their neighbours
     const r = rng(c.seed * 3 + 5), szs = order.map(() => 0.7 + 0.6 * r());
@@ -803,15 +859,18 @@
     if (wide) {
       // around the banner: from behind its left tail, arching over it, then growing past its right end and down
       const bw0 = br.width, bh0 = br.height;
-      const path = bez([30, bh0 * 0.1, bw0 * 0.3, -bh0 * 1.0, bw0 * 0.8, -bh0 * 1.15, bw0 + 40, -bh0 * 0.5, bw0 + 170, bh0 * 0.2, bw0 + 300, bh0 * 0.9, bw0 + 460, bh0 * 0.5], 30);
+      const path = layout.ctr
+        // centred: bunting across the page, from the left margin over the banner into the right margin
+        ? bez([-290, bh0 * 1.15, -210, -bh0 * 0.7, bw0 * 0.12, -bh0 * 1.3, bw0 * 0.5, -bh0 * 1.3, bw0 * 0.88, -bh0 * 1.3, bw0 + 210, -bh0 * 0.7, bw0 + 290, bh0 * 1.15], 30)
+        : bez([30, bh0 * 0.1, bw0 * 0.3, -bh0 * 1.0, bw0 * 0.8, -bh0 * 1.15, bw0 + 40, -bh0 * 0.5, bw0 + 170, bh0 * 0.2, bw0 + 300, bh0 * 0.9, bw0 + 460, bh0 * 0.5], 30);
       const cum = [0]; for (let q = 1; q < path.length; q++) cum.push(cum[q - 1] + Math.hypot(path[q][0] - path[q - 1][0], path[q][1] - path[q - 1][1]));
       const at = t => { const d = t * cum[cum.length - 1]; let q = 1; while (q < cum.length - 1 && cum[q] < d) q++; const f = (d - cum[q - 1]) / ((cum[q] - cum[q - 1]) || 1); return [path[q - 1][0] + (path[q][0] - path[q - 1][0]) * f, path[q - 1][1] + (path[q][1] - path[q - 1][1]) * f, Math.atan2(path[q][1] - path[q - 1][1], path[q][0] - path[q - 1][0])]; };
       c.slotPath = path;
       const n = order.length;
       order.forEach((p, j) => {
-        const t = (j + 0.5) / n, [px, py, ang] = at(t), h = (62 + 80 * Math.pow(t, 1.1)) * szs[j];
+        const t = (j + 0.5) / n, [px, py, ang] = at(t), ce = Math.abs(2 * t - 1), h = (layout.ctr ? 56 + 64 * Math.pow(ce, 1.2) : 62 + 80 * Math.pow(t, 1.1)) * szs[j];
         const w = asp[j] * h, bw = p.b[2] - p.b[0], bh = p.b[3] - p.b[1], side = (j % 2 ? 1 : -1) * (0.12 + 0.2 * r()) * h;
-        p.slot = { rel: true, ax: px, ay: py, rx: px - Math.sin(ang) * side, ry: py + Math.cos(ang) * side, rot: (r() - 0.5) * 0.5, sc: Math.min(w / bw, h / bh) / layout.k, j: t, h };
+        p.slot = { rel: true, ax: px, ay: py, rx: px - Math.sin(ang) * side, ry: py + Math.cos(ang) * side, rot: (r() - 0.5) * 0.5, sc: Math.min(w / bw, h / bh) / layout.k, j: layout.ctr ? ce : t, h };
       });
       return;
     }
@@ -835,8 +894,13 @@
     return { x: S.x + (X.x - S.x) * e, y: S.y + (X.y - S.y) * e, rot: S.rot + (X.rot - S.rot) * e, sc: S.sc + (X.sc - S.sc) * e, a: s.alpha };
   }
   function xformArt(p, s, time, isSpark) {
-    const { cx, cy, k } = layout;
+    let { cx, cy, k } = layout, rot0 = 0;
     let x = (p.cx - 500) * (layout.sx || 1) + (layout.wide ? p.ox : 0), y = (p.cy - 500) * (layout.sy || 1);
+    if (layout.wings && p.wx !== undefined) { x = p.wx; y = p.wy; rot0 = p.wrot || 0; }
+    else if (layout.ctr && !layout.wings) {
+      const side = layout.alt && s.ci % 2 ? -1 : 1; cx = side < 0 ? layout.cxL : layout.cxR;
+      if (p.rib) { x = ((side < 0 ? W - 30 : 30) - cx) / k; y = 0; rot0 = side < 0 ? Math.PI / 2 : -Math.PI / 2; }   // keywords run down the opposite margin
+    }
     let sc0 = s.scatter, co = s.collapse, gdy = 0, ga = 1;
     if (s.grad) {
       const SG = 0.9, ord = isSpark ? p.ord : p.ord;
@@ -853,8 +917,8 @@
     x += p.dir[0] * fly * sc0; y += p.dir[1] * fly * sc0;
     const pull = 1 - 0.82 * co;
     x *= pull; y *= pull;
-    let rot = p.spin * sc0 + p.spin * 2.2 * co;
-    const sc = (1 + 0.12 * sc0 * p.d) * (1 - 0.55 * co);
+    let rot = rot0 + p.spin * sc0 + p.spin * 2.2 * co;
+    const sc = (1 + 0.12 * sc0 * p.d) * (1 - 0.55 * co) * (layout.wings && p.wsc ? p.wsc : 1);
     y -= p.d * s.drift * 70;
     if (!reduceMotion) {
       const tt = time * 0.00035 * p.fr + p.ph;
@@ -883,8 +947,10 @@
     if (fctx) { fctx.setTransform(1, 0, 0, 1, 0, 0); fctx.clearRect(0, 0, fg.width, fg.height); }
     st.forEach((s, i) => {
       const c = comps[i];
+      s.ci = i;
       if (s.alpha <= 0.003) return;
       if (!c.baked) bakeComp(c);
+      if (layout.wings) layoutWings(c);
       if (s.strip) stripSlots(c, s.strip.br);
       if (s.strip && layout.wide && c.slotPath && s.strip.fan < 0.6) {
         // a string from the banner's tail through the waiting pieces, like bunting

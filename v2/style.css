@@ -245,3 +245,8 @@ html.m6.art-narrow .repos, html.m7.art-narrow .repos, html.m8.art-narrow .repos 
 /* base (d1) and its variants d5 (timeline tubes) / d6 (art tucked behind the content) share the centred column */
 html.d5:not(.art-narrow) .sec, html.d6:not(.art-narrow) .sec { margin-left: max(16px, calc(50vw - 470px)); }
 html.d5:not(.art-narrow) .sec { margin-left: max(16px, calc(50vw - 520px)); }
+
+/* ---- centred content (d7 wings, d8 alternating sides, d10 tubes left) ---- */
+html.d7:not(.art-narrow) .sec, html.d8:not(.art-narrow) .sec, html.d10:not(.art-narrow) .sec { margin-left: auto; margin-right: auto; }
+html.d7:not(.art-narrow) .sec-head, html.d8:not(.art-narrow) .sec-head, html.d10:not(.art-narrow) .sec-head { justify-content: center; }
+html.d7:not(.art-narrow) canvas.orn.banner, html.d8:not(.art-narrow) canvas.orn.banner, html.d10:not(.art-narrow) canvas.orn.banner { margin-left: 0; }

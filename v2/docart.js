@@ -10,7 +10,8 @@
   if (!A) return;
   const { gear, cube, leaf, eye, rrect, fibSphere, L, lines, ribbon, bez, offsetLine, circle, ellipse, arc, crystal, drop, prepare, bake, rng, gridSphere, arrow, getDPR } = A.lib;
   const CFG = window.ART_CONFIG || {};
-  const DESK = +(new URLSearchParams(location.search).get('d') ?? window.DESK_MODE ?? (CFG.streams ? 0 : 1));
+  const DESK = +(new URLSearchParams(location.search).get('d') ?? window.DESK_MODE ?? (CFG.streams ? 0 : 7));
+  const CTR = DESK === 7 || DESK === 8 || DESK === 10;
   const TALL = DESK === 1 || DESK === 5 || DESK === 6;
   const cv = document.getElementById('docart');
   const g = cv.getContext('2d');
@@ -99,10 +100,10 @@
   const lineLayer = (pls, w, c) => L([pls[0][0], pls[0][1] || pls[0][0], [pls[0][0][0] + 0.5, pls[0][0][1]]], null, null, { lines: [lines(pls, w, c, true)] });
   const dashed = (a, b, on = 5, off = 5) => { const out = [], L0 = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L0, uy = (b[1] - a[1]) / L0; for (let d = 0; d < L0; d += on + off) out.push([[a[0] + ux * d, a[1] + uy * d], [a[0] + ux * Math.min(L0, d + on), a[1] + uy * Math.min(L0, d + on)]]); return out; };
 
-  function aboutArt(A) {
+  function gridPanel(A, mr = 48) {
     const W = document.documentElement.clientWidth;
     // 1) distorted pillow-shaped grid panel around the card, with a margin to the page rim
-    const x0 = Math.max(18, A.l - 44), y0 = Math.max(74, A.t - 40), y1 = A.b + 44, xr = A.r + 48;
+    const x0 = Math.max(18, A.l - 44), y0 = Math.max(74, A.t - 40), y1 = A.b + 44, xr = A.r + mr;
     const Hd = y1 - y0, b = 26;
     // a strongly warped sheet: pillow bulge, a diagonal shear wave and a twist towards the right edge
     const P = (u, v) => {
@@ -125,6 +126,83 @@
     const o = P(0, 1), ex = P(0.12, 1), ey = P(0, 0.72);
     const ax = (a, c) => L(arrow(a[0], a[1], c[0], c[1], 13), 40, null, { lines: [lines([[a, c]], 1.5, 'rgba(30,28,26,0.8)', true)] });
     pieces.push({ d: 0, layers: [ax(o, ex), ax(o, ey), L(circle(o[0], o[1], 4.5), 40, null)] });
+    return { P, x0, y0, y1, xr, Hd, W };
+  }
+  const STR = [
+    { name: 'parametric models', tone: 234, dark: false, v: 0.16, w: 22, to: [346, 318] },
+    { name: 'neural rendering', tone: 196, dark: false, v: 0.33, w: 26, to: [372, 380] },
+    { name: 'generative models', tone: 150, dark: true, v: 0.5, w: 30, to: [298, 452] },
+    { name: 'capture & data', tone: 104, dark: true, v: 0.67, w: 24, to: [322, 488] },
+    { name: '3D shape learning', tone: 64, dark: true, v: 0.84, w: 20, to: [332, 548] },
+  ];
+  // ---------- centred About: capture on the left -> the grid around the card -> streams -> the head on the right ----------
+  function aboutCentered(A) {
+    const { P, x0, y0, y1, xr, Hd, W } = gridPanel(A, 36);
+    const wingR = W - xr, n = STR.length, lw = 20, nw = 7;
+    const s = Math.min(0.9, (wingR - 86) / 450, (0.7 * Hd - 56) / 578);
+    // left margin: an arc of cameras looking at the grid
+    const sL = Math.min(1.15, Math.max(0.55, x0 / 300));
+    if (x0 > 150) {
+      const cxA = x0 + 50 * sL, cyA = (y0 + y1) / 2, R = Math.min(x0 + 50 * sL - 34, Hd * 0.56), arc = [], cams = [], rays = [], ends = [];
+      for (let i = 0; i <= 60; i++) { const t = Math.PI * (0.64 + 0.72 * i / 60); arc.push([cxA + R * Math.cos(t), cyA - R * Math.sin(t)]); }
+      for (let i = 0; i <= 8; i++) {
+        const t = Math.PI * (0.64 + 0.72 * i / 8), c = [cxA + R * Math.cos(t), cyA - R * Math.sin(t)], e = P(0.015, 0.1 + 0.8 * i / 8);
+        cams.push(circle(c[0], c[1], 8.5 * sL)); rays.push(...dashed([c[0] + 12, c[1]], [e[0] - 4, e[1]], 4, 5)); ends.push(circle(e[0] - 3, e[1], 2.4, 10));
+      }
+      pieces.push({ d: 0, drift: [-10, 0], alpha: 0.9, layers: [lineLayer(rays, 0.9, 'rgba(30,28,26,0.36)'), L(ends, 60, null)] });
+      pieces.push({ d: 0, drift: [-70, 0], layers: [L(cams, 70, { rad: [0.3, 0.3], r: 1, a: [0.1, 0.8] }, { lines: [lines([arc], 1.1, 'rgba(30,28,26,0.4)', true)] })] });
+      const dc = [16 + 46 * sL, y0 + 50 * sL];
+      pieces.push({ d: 0, drift: [-50, -70], layers: [L(circle(dc[0], dc[1], 44 * sL), 214, { ang: 45, a: [0.0, 0.6] }, { lines: [lines([circle(dc[0], dc[1], 33 * sL), circle(dc[0], dc[1], 22 * sL)], 0.8, 'rgba(255,255,255,0.45)')] }), ...crystal(dc[0] + 10 * sL, dc[1] + 86 * sL, 10 * sL, 26 * sL)] });
+      const cq = [14 + 56 * sL, y1 + 6];
+      pieces.push({ d: 0, drift: [-40, 80], layers: [L(ellipse(cq[0], cq[1], 58 * sL, 15 * sL), 196, { ang: 90, a: [0.1, 0.7] }), L(ellipse(cq[0] + 3, cq[1] - 27 * sL, 39 * sL, 13 * sL), 140, { ang: 80, a: [0.15, 0.8] }), L(circle(cq[0] + 1, cq[1] - 56 * sL, 18 * sL), 236, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] })] });
+      const dq = [x0 * 0.72, y1 + 42];
+      pieces.push({ d: 0, drift: [-10, 60], layers: [L(drop(dq[0], dq[1] - 44 * sL, 7 * sL, 20 * sL), 90, { ang: 90, a: [0.2, 0.7] }, { lines: [lines([ellipse(dq[0], dq[1], 34 * sL, 6 * sL), ellipse(dq[0], dq[1], 60 * sL, 10 * sL), ellipse(dq[0], dq[1], 86 * sL, 15 * sL)], 0.9, 'rgba(30,28,26,0.38)', true)] })] });
+    }
+    if (s < 0.28) return;
+    // right margin: the streams leave the grid, fall as labelled lanes, squeeze through an upright bottleneck and fan onto the face
+    const laneC = xr + 78, hb = Math.min(y1 + 70, Math.max(y1, innerHeight - 14)), hx = laneC + 210 * s, neckY = hb - 578 * s - 8;
+    const X = lx => hx + (lx - 472) * s, Y = ly => hb - (800 - ly) * s;
+    const disc = [X(650), Y(250)], rc = bez([590, 300, 700, 250, 830, 350, 770, 460, 710, 570, 800, 640, 870, 580]).map(([x, y]) => [X(x), Y(y)]);
+    pieces.push({ d: 0, drift: [50, -60], layers: [L(circle(disc[0], disc[1], 108 * s), 214, { ang: 45, a: [0.0, 0.6] }, { lines: [lines([circle(disc[0], disc[1], 84 * s), circle(disc[0], disc[1], 60 * s)], 0.8, 'rgba(255,255,255,0.45)')] })] });
+    pieces.push({ d: 0, drift: [60, -10], layers: [L(ribbon(rc, 84 * s, 20 * s, 0.3), 240, { ang: 75, a: [0.03, 0.55] }, { lines: [lines([offsetLine(rc, -18 * s), offsetLine(rc, 0), offsetLine(rc, 18 * s)], 0.8, 'rgba(255,255,255,0.65)')] })] });
+    STR.forEach((st, k) => {
+      const lx = laneC + ((n - 1) / 2 - k) * lw, nx = laneC + ((n - 1) / 2 - k) * nw, sq0 = neckY - 78;
+      const [ex0, ey0] = P(0.97, 0.05 + 0.036 * k), a0 = [ex0 - 12, ey0], r0 = Math.max(18, lx - a0[0]);
+      const c1 = bez([a0[0], a0[1], lx, a0[1], lx, a0[1], lx, a0[1] + r0], 16), y1s = a0[1] + r0;
+      for (let y = y1s + 8; y < sq0; y += 8) c1.push([lx, y]); c1.push([lx, sq0]);
+      const cS = bez([lx, sq0, lx, sq0 + 34, nx, neckY - 52, nx, neckY - 18], 20), c2 = [[nx, neckY - 18], [nx, neckY + 18]];
+      const tgt = [X(st.to[0]) - 7, Y(st.to[1])];
+      const c3 = bez([nx, neckY + 18, nx, neckY + 18 + (tgt[1] - neckY) * 0.62, tgt[0] - 40 * s - 8, tgt[1], tgt[0] - 10, tgt[1]], 40);
+      const edge = st.dark ? 'rgba(255,255,255,0.3)' : 'rgba(30,28,26,0.3)';
+      const lay = [
+        L(ribbon(c1, lw, lw, 0), st.tone, { ang: 0, a: [0.25, 0.25] }, { lines: [lines([offsetLine(c1, -lw * 0.32)], 0.7, edge)] }),
+        L(ribbon(cS, lw, nw, 0), st.tone, { ang: 0, a: [0.25, 0.25] }),
+        L(ribbon(c2, nw, nw, 0), st.tone, { ang: 0, a: [0.3, 0.3] }),
+        L(ribbon(c3, nw, 2.5, 0), st.tone, { ang: 0, a: [0.25, 0.25] }, { lines: [lines([offsetLine(c3, 0)], 0.6, edge)] }),
+        L(arrow(c3[c3.length - 2][0], c3[c3.length - 2][1], tgt[0], tgt[1], 11), Math.max(30, st.tone - 40), null),
+      ];
+      const lab = c1.filter(q => q[0] === lx && q[1] >= y1s + 4).map(q => [q[0] - 4, q[1]]);
+      if (lab.length > 9) lay.push(L([lab[0], lab[1]], null, null, { text: { line: lab, str: st.name, size: 11, color: st.dark ? 'rgba(246,243,236,0.95)' : 'rgba(30,28,26,0.85)', spacing: 0.5 } }));
+      pieces.push({ d: 0, layers: lay });
+    });
+    const cw = (n * nw) / 2 + 6;
+    pieces.push({ d: 0, layers: [L(rrect(laneC - cw - 7, neckY - 30, 7, 60, 3), 52, { ang: 0, a: [0.2, 0.7] }), L(rrect(laneC + cw, neckY - 30, 7, 60, 3), 52, { ang: 0, a: [0.2, 0.7] }),
+      L(ellipse(laneC, neckY - 30, cw + 6, 5), 70, { ang: 90, a: [0.2, 0.7] }), L(ellipse(laneC, neckY + 30, cw + 6, 5), 70, { ang: 90, a: [0.2, 0.7] })] });
+    const headPts = HEAD.map(([x, y]) => [X(x), Y(y)]);
+    const iso = []; for (let k = 0; k < 10; k++) iso.push(ellipse(X(520), Y(420), (30 + 28 * k) * s, (40 + 36 * k) * s, -0.2));
+    pieces.push({ d: 0, drift: [30, -20], layers: [
+      L(headPts.map(([x, y]) => [x + 9, y + 10]), 60, null, { op: 0.14 }),
+      L(headPts, 233, { ang: 15, a: [0.0, 0.58] }, { lines: [lines(iso, 0.9, 'rgba(255,255,255,0.7)'), lines([headPts], 1.4, 'rgba(30,28,26,0.6)', true)] }),
+      ...eye(X(372), Y(380), 40 * s, -3),
+    ] });
+    pieces.push({ d: 0, drift: [20, -90], layers: [L(ellipse(X(490), Y(210), 72 * s, 18 * s), 196, { ang: 90, a: [0.1, 0.7] }), L(ellipse(X(494), Y(177), 48 * s, 16 * s), 140, { ang: 80, a: [0.15, 0.8] }), L(circle(X(492), Y(141), 22 * s), 236, { rad: [0.35, 0.3], r: 1, a: [0, 0.85] })] });
+    pieces.push({ d: 0, drift: [40, 60], layers: [gridSphere(X(250), Y(772), 44 * s)] });
+    const r = rng(23);
+    for (let k = 0; k < 8; k++) { const x = X(240 + r() * 520), y = Y(-60 + r() * 900); if (x > W - 12 || x < xr + 20 || (x < laneC + 70 && y < neckY + 40)) continue; pieces.push({ d: 0, drift: [(r() - 0.5) * 200, (r() - 0.5) * 200], layers: r() < 0.5 ? crystal(x, y, 7 + r() * 8, 18 + r() * 16) : [L(circle(x, y, 2 + r() * 3.5, 12), 90, null)] }); }
+  }
+
+  function aboutArt(A) {
+    const { P, x0, y0, y1, xr, Hd, W } = gridPanel(A);
     // head (original composition coordinates) placed to the right; everything of the first artwork returns around it
     // everything right of the grid scales together: bottleneck gap (190 s) + ray gap (140 s) + head and blobs (597 s)
     let s = Math.min((Hd * 0.8) / 572, (W - 26 - xr) / 927, (W - 26 - xr - 160) / 597);
@@ -149,13 +227,6 @@
           rb: [430, 860, 560, 790, 640, 900, 760, 840, 840, 800, 900, 850, 990, 800] };
     // 2) flow streams (a separate layer, like a revenue-flow diagram): they leave the grid's right edge,
     //    squeeze through a bottleneck, then fan out onto the face and the shapes around it
-    const STR = [
-      { name: 'parametric models', tone: 234, dark: false, v: 0.16, w: 22, to: [346, 318] },
-      { name: 'neural rendering', tone: 196, dark: false, v: 0.33, w: 26, to: [372, 380] },
-      { name: 'generative models', tone: 150, dark: true, v: 0.5, w: 30, to: [298, 452] },
-      { name: 'capture & data', tone: 104, dark: true, v: 0.67, w: 24, to: [322, 488] },
-      { name: '3D shape learning', tone: 64, dark: true, v: 0.84, w: 20, to: [332, 548] },
-    ];
     const nw = 7, neckTop = by - (STR.length * nw) / 2;
     STR.forEach((st, k) => {
       const [sx, sy] = P(0.97, st.v), a0 = [sx - 14, sy], n0 = [bx - 26, neckTop + nw * (k + 0.5)], n1 = [bx + 26, n0[1]];
@@ -312,11 +383,11 @@
     { tone: 226, dark: false, w: 17, labels: [[2026, 'generative video avatars'], [2025, 'single-image 3D faces'], [2024, 'photorealistic head avatars'], [2023, 'neural parametric head models'], [2021, 'shapes · keypoints · radar']] },
     { tone: 150, dark: true, w: 15, labels: [[2025, 'light stage · in-the-wild video'], [2023, '3D scans · multi-view capture']] },
   ];
-  function buildTimeline() {
+  function buildTimeline(LEFT) {
     const els = [...document.querySelectorAll('#research .pub')]; if (!els.length) return;
     const R = els.map(docRect); let last = 2026;
     const years = els.map(el => { const m = ((el.querySelector('.venue') || {}).textContent || '').match(/20\d\d/); if (m) last = +m[0]; return last; });
-    const xb = R[0].r + 30, yA = R[0].t - 70, yB = R[R.length - 1].b + 40;
+    const xb = LEFT ? R[0].l - 124 : R[0].r + 30, yA = R[0].t - 70, yB = R[R.length - 1].b + 40;
     const yOfYear = yr => { const k = years.findIndex(v => v <= yr); return k < 0 ? null : R[k].t + 30; };
     // three lanes; the tubes swap lanes between the years (they cross like the flows of a revenue diagram)
     const PERM = [[0, 1, 2], [1, 0, 2], [1, 2, 0], [0, 2, 1], [0, 1, 2], [2, 1, 0]];
@@ -343,10 +414,10 @@
     });
     // every paper hangs on the tubes: a dot on the nearest tube and a thin leader to its card; year marks at each new year
     els.forEach((el, k) => {
-      const y = R[k].t + 30, xs = TUBES.map((_, t) => xOf(t, y)), xn = Math.min(...xs);
-      pieces.push({ d: 0, layers: [lineLayer([[[R[k].r + 2, y], [xn, y]]], 1, 'rgba(30,28,26,0.45)'), L(circle(xn, y, 4.2, 14), 34, null), L(circle(xn, y, 1.8, 10), 240, null)] });
+      const y = R[k].t + 30, xs = TUBES.map((_, t) => xOf(t, y)), xn = LEFT ? Math.max(...xs) : Math.min(...xs);
+      pieces.push({ d: 0, layers: [lineLayer([[[LEFT ? R[k].l - 2 : R[k].r + 2, y], [xn, y]]], 1, 'rgba(30,28,26,0.45)'), L(circle(xn, y, 4.2, 14), 34, null), L(circle(xn, y, 1.8, 10), 240, null)] });
       if (k === 0 || years[k] !== years[k - 1]) {
-        const xm = Math.max(...xs) + 16;
+        const xm = LEFT ? Math.min(...xs) - 72 : Math.max(...xs) + 16;
         pieces.push({ d: 0, layers: [lineLayer([[[xm - 8, y], [xm + 2, y]]], 1, 'rgba(30,28,26,0.5)'), L([[xm + 6, y], [xm + 60, y]], null, null, { text: { line: [[xm + 6, y], [xm + 56, y]], str: String(years[k]), size: 17, color: 'rgba(30,28,26,0.8)', spacing: 0.5 } })] });
       }
     });
@@ -358,9 +429,9 @@
     const wide = innerWidth >= 1000;
     const aboutEl = document.querySelector('.about-card');
     const MOB = +(new URLSearchParams(location.search).get('m') || window.MOBILE_MODE || 0);
-    if (aboutEl) { if (wide) aboutArt(docRect(aboutEl)); else if (MOB === 4 || MOB === 5) mobileHero(); else aboutGrid(docRect(aboutEl), false); }
+    if (aboutEl) { if (wide) (CTR ? aboutCentered : aboutArt)(docRect(aboutEl)); else if (MOB === 4 || MOB === 5) mobileHero(); else aboutGrid(docRect(aboutEl), false); }
     if (CFG.streams && innerWidth >= 1100) buildStreams(docRect(aboutEl));
-    if (wide && DESK === 5) buildTimeline();
+    if (wide && (DESK === 5 || DESK === 10)) buildTimeline(DESK === 10);
     const r = rng(1);
     pieces.forEach(p => prepare(p, r));
   }
