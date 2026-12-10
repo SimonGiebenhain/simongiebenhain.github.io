@@ -33,7 +33,7 @@
     3: { mot: 0, wob: 0.2, keep: 0.65, spark: 20, alpha: 0.7, cx: 0.78, ws: 0.44, hs: 0.95, fade: true },
     4: { mot: 0.3, wob: 0.25, keep: 0.75, spark: 24, alpha: 1, cx: 0.81, ws: 0.4, hs: 0.9 },
   }[DESK] || { mot: 1, wob: 1, keep: 1, spark: 70, alpha: 1 };
-  const PHONEP = MOB >= 6 ? { mot: 0.3, wob: 0.25, keep: 0.7, spark: 20, alpha: MOB === 8 ? 0.75 : 1 } : null;
+  const PHONEP = MOB >= 6 ? { mot: 0.3, wob: 0.25, keep: 0.7, spark: 20, alpha: MOB === 8 ? 0.75 : 1, grad: true } : null;   // grad: gradual piece-by-piece swaps
   const CALM = () => (layout.wide ? DESKP : PHONEP || DESKP);
   const canvas = document.getElementById('art');
   const ctx = canvas.getContext('2d');
@@ -719,7 +719,7 @@
       if (sec.banner) {
         const br = sec.banner.getBoundingClientRect();
         // fan-out runs while the banner travels from 75 % to 20 % of the screen height
-        const fan = layout.wide ? smooth(H * 0.75, H * 0.2, br.top) : narrowFan ? smooth(H * 0.42, H * 0.1, br.top) : 0;   // phones: the bunting stays intact until the banner is near the top
+        const fan = layout.wide ? smooth(H * 0.75, H * 0.2, br.top) : narrowFan ? smooth(H * 0.5, H * 0.04, br.top) : 0;   // phones: the bunting stays intact until the banner is near the top
         const vis = smooth(H + 40, H - 80, br.top) * (layout.wide || narrowFan ? 1 : 1 - smooth(60, -br.height, br.top));
         strip = { fan, vis, br };
         ein = 0;
@@ -737,7 +737,7 @@
       if (!layout.wide && MOB === 1) alpha *= strip ? 1 - 0.5 * strip.fan : 0.5;   // faint behind the cards once fanned out
       const span = Math.max(1, sec.bottom - sec.top);
       const drift = clamp((focus - sec.top) / span, -0.5, 1.5) - 0.5;
-      if (CP.grad && layout.wide) {
+      if (CP.grad && (layout.wide || narrowFan)) {
         // gradual: the artwork loosens slowly while its zone scrolls by, then the change speeds up at the end;
         // pieces leave and arrive one after another (see xformArt), so there is no single swap moment
         const gz = clamp((focus - sec.top) / span);
@@ -752,7 +752,7 @@
       st.push({ scatter, collapse: Math.min(collapse, 1), alpha: alpha * CP.alpha, drift: drift * CP.mot, dy, strip, active: inP > 0.5 && outP < 0.5 });
     }
     // while a section's strip waits beside its banner, the previous artwork steps back
-    st.forEach((s, i) => { if (s.strip && i > 0) st[i - 1].alpha *= 1 - 0.95 * (s.grad ? smooth(H + 40, H * 0.5, s.strip.br.top) : s.strip.vis) * (1 - s.strip.fan); });
+    st.forEach((s, i) => { if (s.strip && i > 0) st[i - 1].alpha *= 1 - 0.95 * (s.grad ? (layout.wide ? smooth(H + 40, H * 0.5, s.strip.br.top) : smooth(H * 1.1, H * 0.25, s.strip.br.top)) : s.strip.vis) * (layout.wide ? 1 - s.strip.fan : 1); });
     return st;
   }
 
