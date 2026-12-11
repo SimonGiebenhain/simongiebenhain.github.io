@@ -281,3 +281,6 @@ html.d7:not(.art-narrow) canvas.orn.banner, html.d8:not(.art-narrow) canvas.orn.
   .pub .top { grid-template-columns: 1fr; gap: 10px; }
   .pub .top .plinks { flex-direction: row; flex-wrap: wrap; }
 }
+
+.list li small { display: block; margin-top: 3px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.list li b { font-weight: 600; }

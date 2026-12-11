@@ -419,13 +419,13 @@
           cryst(486, 314, 34, 92, [10, -40]); disc(424, 176, 106, 7, [-20, -80]); pebbles(378, 62, 0.75, [-10, -110]);
           cloudAt(258, 300, 96, [-50, -30]); beads(668, 80, 130, 5, [60, -60], 8); gems(600, 250, 2, 6, [30, -20]);
         } else if (TV === 2) {   // moon: a large ringed disc sits off to the left behind a slimmer stack
-          const SV = +(new URLSearchParams(location.search).get('s') ?? window.STRIP_MODE ?? 0);   // film-strip path: 0 original S, 1-5 alternatives
+          const SV = +(new URLSearchParams(location.search).get('s') ?? window.STRIP_MODE ?? 5);   // film-strip path: 0 original S, 1-5 alternatives
           const SP = [S0,
             [215, 540, 300, 650, 560, 675, 705, 540, 712, 330, 655, 170],                 // 1 one open C-curve under the stack
             [200, 530, 380, 420, 650, 450, 730, 300, 650, 140, 480, 96, 392, 168],       // 2 loop: around the stack and back over the moon
             [235, 635, 170, 470, 430, 480, 525, 380, 650, 270, 515, 200, 615, 80],       // 3 tighter double bend
             [250, 625, 380, 515, 570, 530, 700, 420, 640, 290, 560, 130, 690, 55],       // 4 falling ribbon with a hook at the top
-            [190, 470, 300, 400, 400, 585, 530, 600, 660, 625, 725, 470, 672, 330]];     // 5 low wave
+            [190, 470, 300, 400, 400, 568, 530, 566, 664, 596, 722, 462, 672, 330]];     // 5 low wave
           disc(350, 236, 152, 11, [-40, -60], 30, 0.62); strip(SP[SV] || S0);
           plinth(520, 0.9); ball(520, 476, 58, [30, 20]);
           put([-20, -20], st(520, 412, 72, 15, 238, [0.02, 0.8]), st(520, 390, 40, 10, 120, [0.2, 0.85]));
