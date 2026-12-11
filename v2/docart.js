@@ -399,15 +399,55 @@
         pebbles(452, 118, 0.85, [0, -90]); cloudAt(250, 170, 96, [-50, -30]); beads(672, 190, 130, 5, [60, -60], 8); gems(262, 330, 2, 7, [-30, 20]);
       } else {
         // 7) TOTEM: balanced forms stacked on a plinth (slab, wire sphere, crystal, ringed disc), a film strip winding behind and dissolving into noise
-        film([250, 610, 190, 480, 330, 400, 520, 360, 690, 320, 705, 170, 610, 100], [-40, -40], 200, 0.5);   // the film strip is the winding band
-        const cx = 452, st = (y, rx, ry, tone, a) => { const p = U(cx, y), el = ellipse(p[0], p[1], rx * s, ry * s, 0, 80); return [L(el.map(([q, b]) => [q + 3 * s, b + 8 * s]), 40, null, { op: 0.2 }), L(el, tone, { ang: 10, a }, { lines: [lines([el], 1.1, dark(0.5), true)] })]; };
-        pieces.push({ d: 0, drift: [0, 60], layers: [...st(600, 150, 30, 150, [0.2, 0.8]), ...st(566, 104, 22, 236, [0.02, 0.8]), ...st(538, 66, 15, 110, [0.2, 0.85])] });
-        const sp = U(cx, 462); pieces.push({ d: 0, drift: [30, 20], layers: [gridSphere(sp[0], sp[1], 64 * s)] });
-        pieces.push({ d: 0, drift: [-20, -20], layers: [...st(392, 78, 16, 238, [0.02, 0.8]), ...st(368, 44, 11, 120, [0.2, 0.85])] });
-        const cr = U(cx, 318); pieces.push({ d: 0, drift: [10, -40], layers: crystal(cr[0], cr[1], 34 * s, 92 * s) });
-        disc(cx, 178, 96, 6, [0, -80]);
-        pebbles(cx, 72, 0.8, [0, -110]);
-        cloudAt(258, 190, 96, [-50, -30]); beads(668, 80, 130, 5, [60, -60], 8); gems(300, 300, 2, 7, [-30, 20]); gems(600, 250, 2, 6, [30, -20]);
+        const TV = +(new URLSearchParams(location.search).get('t') ?? window.TOTEM_MODE ?? 0);   // 0 symmetric original, 1-5 asymmetric variations
+        const st = (x, y, rx, ry, tone, a, rot = 0) => { const p = U(x, y), el = ellipse(p[0], p[1], rx * s, ry * s, rot, 80); return [L(el.map(([q, b]) => [q + 3 * s, b + 8 * s]), 40, null, { op: 0.2 }), L(el, tone, { ang: 10, a }, { lines: [lines([el], 1.1, dark(0.5), true)] })]; };
+        const put = (drift, ...ls) => pieces.push({ d: 0, drift, layers: ls.flat() });
+        const ball = (x, y, R, drift) => { const p = U(x, y); put(drift, [gridSphere(p[0], p[1], R * s)]); };
+        const cryst = (x, y, w2, h2, drift) => { const p = U(x, y); put(drift, crystal(p[0], p[1], w2 * s, h2 * s)); };
+        const plinth = (x, k = 1) => put([0, 60], st(x, 600, 150 * k, 30 * k, 150, [0.2, 0.8]), st(x + 4 * (k < 1 ? 0 : 1), 600 - 34 * k, 104 * k, 22 * k, 236, [0.02, 0.8]), st(x, 600 - 62 * k, 66 * k, 15 * k, 110, [0.2, 0.85]));
+        const strip = ctrl => film(ctrl, [-40, -40], 200, 0.5);
+        const S0 = [250, 610, 190, 480, 330, 400, 520, 360, 690, 320, 705, 170, 610, 100];
+        if (TV === 1) {          // leaning stack: every element shifted off the axis, the disc hangs out to the left
+          strip(S0);
+          put([0, 60], st(470, 600, 150, 30, 150, [0.2, 0.8]), st(452, 566, 104, 22, 236, [0.02, 0.8]), st(482, 538, 66, 15, 110, [0.2, 0.85]));
+          ball(496, 462, 64, [30, 20]);
+          put([-20, -20], st(468, 392, 82, 16, 238, [0.02, 0.8], -0.07), st(504, 366, 44, 11, 120, [0.2, 0.85], -0.07));
+          cryst(486, 314, 34, 92, [10, -40]); disc(424, 176, 106, 7, [-20, -80]); pebbles(378, 62, 0.75, [-10, -110]);
+          cloudAt(258, 300, 96, [-50, -30]); beads(668, 80, 130, 5, [60, -60], 8); gems(600, 250, 2, 6, [30, -20]);
+        } else if (TV === 2) {   // moon: a large ringed disc sits off to the left behind a slimmer stack
+          disc(350, 236, 152, 9, [-40, -60]); strip(S0);
+          plinth(520, 0.9); ball(520, 476, 58, [30, 20]);
+          put([-20, -20], st(520, 412, 72, 15, 238, [0.02, 0.8]), st(520, 390, 40, 10, 120, [0.2, 0.85]));
+          cryst(520, 340, 32, 88, [10, -40]); pebbles(520, 268, 0.8, [0, -100]);
+          cloudAt(600, 120, 96, [50, -30]); beads(240, 60, 120, 5, [-40, -60], 8); gems(640, 250, 2, 6, [30, -20]);
+        } else if (TV === 3) {   // two stacks of different height, the strip passes between them
+          strip([700, 610, 600, 520, 430, 520, 330, 420, 370, 260, 520, 160, 650, 80]);
+          put([-30, 50], st(296, 612, 84, 18, 150, [0.2, 0.8]), st(296, 590, 52, 12, 236, [0.02, 0.8]));
+          cryst(296, 526, 28, 84, [-30, -10]); pebbles(296, 452, 0.6, [-30, -70]);
+          plinth(506, 0.86); ball(506, 482, 56, [30, 20]);
+          put([10, -20], st(506, 422, 70, 14, 238, [0.02, 0.8]), st(506, 402, 38, 9, 120, [0.2, 0.85]));
+          disc(506, 300, 90, 6, [10, -70]); pebbles(506, 196, 0.8, [10, -110]);
+          cloudAt(300, 200, 96, [-50, -30]); beads(672, 200, 120, 5, [60, -40], 8); gems(400, 120, 2, 6, [-10, -40]);
+        } else if (TV === 4) {   // cantilever: a long slab reaches out to the left and carries a small sphere; the disc sits high on the right
+          strip(S0);
+          plinth(524, 0.92); ball(524, 474, 60, [30, 20]);
+          put([-30, -10], st(446, 404, 176, 19, 238, [0.02, 0.8], -0.05), st(520, 382, 46, 11, 120, [0.2, 0.85]));
+          ball(304, 372, 30, [-60, -20]); cryst(540, 332, 32, 88, [10, -40]);
+          disc(566, 196, 92, 6, [30, -80]); pebbles(578, 92, 0.75, [30, -110]);
+          cloudAt(300, 190, 96, [-50, -30]); beads(250, 420, 110, 5, [-40, 40], 7); gems(420, 250, 2, 6, [-10, -30]);
+        } else if (TV === 5) {   // the disc stands low behind the stack, the strip passes in front of the base and behind the top
+          disc(392, 452, 132, 8, [-50, 10]); plinth(516, 0.95); ball(516, 470, 62, [30, 20]);
+          strip([230, 640, 320, 540, 430, 590, 580, 520, 700, 440, 690, 260, 600, 150]);
+          put([-20, -20], st(516, 398, 76, 16, 238, [0.02, 0.8]), st(516, 376, 42, 10, 120, [0.2, 0.85]));
+          cryst(516, 324, 34, 92, [10, -40]); pebbles(516, 252, 1.0, [0, -100]);
+          cloudAt(300, 220, 96, [-50, -30]); beads(650, 60, 120, 5, [60, -60], 8); gems(380, 250, 2, 6, [-20, -40]);
+        } else {
+          strip(S0);
+          plinth(452); ball(452, 462, 64, [30, 20]);
+          put([-20, -20], st(452, 392, 78, 16, 238, [0.02, 0.8]), st(452, 368, 44, 11, 120, [0.2, 0.85]));
+          cryst(452, 318, 34, 92, [10, -40]); disc(452, 178, 96, 6, [0, -80]); pebbles(452, 72, 0.8, [0, -110]);
+          cloudAt(258, 190, 96, [-50, -30]); beads(668, 80, 130, 5, [60, -60], 8); gems(300, 300, 2, 7, [-30, 20]); gems(600, 250, 2, 6, [30, -20]);
+        }
       }
       return;
     }
