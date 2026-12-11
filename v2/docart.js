@@ -354,28 +354,28 @@
     frame(A.r - 236, A.b - 150, A.r + 44, A.b + 36, 20, 1);   // small: it only balances the first one across the diagonal
     // 0) soft dark haze behind the whole mass
     const hz = U(480, 330);
-    pieces.push({ d: 0, drift: [0, 0], layers: [L(circle(hz[0], hz[1], 350 * s), null, { rad: [0.5, 0.5], r: 0.5, a: [0.34, 0] })] });
+    pieces.push({ d: 0, drift: [0, 0], layers: [L(circle(hz[0], hz[1], 350 * s), null, { rad: [0.5, 0.5], r: 0.5, a: [ABOUT >= 5 ? 0.22 : 0.34, 0] })] });
     if (ABOUT >= 5) {   // faceless alternatives, same idiom: 5 manifold landscape, 6 sliced bust, 7 balanced totem
-      const sh = (poly, d = 8) => L(poly.map(([x, y]) => [x + d * 0.7 * s, y + d * s]), 40, null, { op: 0.17 });
+      const sh = (poly, d = 8) => L(poly.map(([x, y]) => [x + d * 0.7 * s, y + d * s]), 40, null, { op: 0.12 });
       const film = (ctrl, drift, np = 84, sw = 0.05) => {
         const fs = band(ctrl, 56, 48, sw, np), n = fs.c.length, frames = [], holes = [];
         for (let i = 3; i + 6 < n; i += 9) { const a = fs.c[i], b2 = fs.c[i + 6], dx = b2[0] - a[0], dy = b2[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * 17 * s, ny = dx / l * 17 * s; frames.push([[a[0] + nx, a[1] + ny], [b2[0] + nx, b2[1] + ny], [b2[0] - nx, b2[1] - ny], [a[0] - nx, a[1] - ny]]); }
         for (const off of [-23, 23]) offsetLine(fs.c, off * s).forEach((p, i) => { if (i % 3 === 1) holes.push([p[0], p[1], 1.8 * s, 'rgba(246,243,236,0.85)']); });
-        pieces.push({ d: 0, drift, layers: [sh(fs.poly), L(fs.poly, 52, { ang: 90, a: [0.1, 0.5] }, { dots: holes }), ...frames.map((f, k) => { const q = Math.min(0.75, frames.length > 9 ? 0.75 * k / (frames.length - 1) : 0.1 * k); return L(f, 240, { ang: 40 + 30 * k, a: [0.06 + q, 0.16 + q] }); })] });
+        pieces.push({ d: 0, drift, layers: [sh(fs.poly), L(fs.poly, 104, { ang: 90, a: [0.08, 0.4] }, { dots: holes }), ...frames.map((f, k) => { const q = Math.min(0.55, frames.length > 9 ? 0.55 * k / (frames.length - 1) : 0.1 * k); return L(f, 240, { ang: 40 + 30 * k, a: [0.06 + q, 0.16 + q] }); })] });
         const fe = fs.c[n - 1], pe = fs.c[n - 4], ux = fe[0] - pe[0], uy = fe[1] - pe[1], ul = Math.hypot(ux, uy) || 1, sq = [], gr = [];
         for (let k = 0; k < 4; k++) { const c = [fe[0] + ux / ul * (30 + 40 * k) * s + (r() - 0.5) * 22 * s, fe[1] + uy / ul * (30 + 40 * k) * s + (r() - 0.5) * 22 * s], z = (15 - 3 * k) * s, a = 0.5 + r(); sq.push([[c[0] - z * Math.cos(a), c[1] - z * Math.sin(a)], [c[0] + z * Math.sin(a), c[1] - z * Math.cos(a)], [c[0] + z * Math.cos(a), c[1] + z * Math.sin(a)], [c[0] - z * Math.sin(a), c[1] + z * Math.cos(a)]]); }
         for (let k = 0; k < 18; k++) { const d = r(); gr.push(circle(fe[0] + ux / ul * (20 + 200 * d) * s + (r() - 0.5) * (30 + 90 * d) * s, fe[1] + uy / ul * (20 + 200 * d) * s + (r() - 0.5) * (30 + 90 * d) * s, (3 - 2.2 * d) * s, 8)); }
-        pieces.push({ d: 0, drift: [drift[0] * 1.6, drift[1] * 1.6], layers: [L(sq, 236, { ang: 60, a: [0.45, 0.8] }, { op: 0.9 }), L(gr, 40, null, { op: 0.85 })] });
+        pieces.push({ d: 0, drift: [drift[0] * 1.6, drift[1] * 1.6], layers: [L(sq, 236, { ang: 60, a: [0.3, 0.62] }, { op: 0.9 }), L(gr, 90, null, { op: 0.8 })] });
       };
-      const cloudAt = (x, y, cw, drift) => { const p = U(x, y), w2 = cw * s, ch = w2 * 0.16; pieces.push({ d: 0, drift, layers: [L([rrect(p[0] - w2 / 2, p[1] - ch, w2, ch, ch / 2), circle(p[0] - w2 * 0.12, p[1] - ch * 1.15, w2 * 0.2), circle(p[0] + w2 * 0.16, p[1] - ch * 0.95, w2 * 0.14), circle(p[0] - w2 * 0.33, p[1] - ch * 0.75, w2 * 0.1)].map(pl => pl.map(([a, b]) => [a, Math.min(b, p[1])])), 130, { ang: 90, a: [0.2, 0.85] })] }); };
-      const beads = (x, y, len, m, drift, top) => { const p = U(x, y), lay = [lineLayer([[[p[0], p[1]], [p[0], p[1] + len * s]]], 0.9, dark(0.5))], bd = []; for (let q = 0; q < m; q++) bd.push(circle(p[0], p[1] + (26 + q * (len - 30) / m) * s, (5.2 - q * 0.45) * s, 12)); lay.push(L(bd, 50, null)); if (top) lay.push(L(circle(p[0], p[1], top * s), 60, { rad: [0.35, 0.3], r: 1, a: [0.1, 0.6] })); pieces.push({ d: 0, drift, layers: lay }); };
+      const cloudAt = (x, y, cw, drift) => { const p = U(x, y), w2 = cw * s, ch = w2 * 0.16; pieces.push({ d: 0, drift, layers: [L([rrect(p[0] - w2 / 2, p[1] - ch, w2, ch, ch / 2), circle(p[0] - w2 * 0.12, p[1] - ch * 1.15, w2 * 0.2), circle(p[0] + w2 * 0.16, p[1] - ch * 0.95, w2 * 0.14), circle(p[0] - w2 * 0.33, p[1] - ch * 0.75, w2 * 0.1)].map(pl => pl.map(([a, b]) => [a, Math.min(b, p[1])])), 176, { ang: 90, a: [0.12, 0.6] })] }); };
+      const beads = (x, y, len, m, drift, top) => { const p = U(x, y), lay = [lineLayer([[[p[0], p[1]], [p[0], p[1] + len * s]]], 0.9, dark(0.5))], bd = []; for (let q = 0; q < m; q++) bd.push(circle(p[0], p[1] + (26 + q * (len - 30) / m) * s, (5.2 - q * 0.45) * s, 12)); lay.push(L(bd, 100, null)); if (top) lay.push(L(circle(p[0], p[1], top * s), 110, { rad: [0.35, 0.3], r: 1, a: [0.1, 0.6] })); pieces.push({ d: 0, drift, layers: lay }); };
       const gems = (x, y, m, sz, drift) => { const p = U(x, y), lay = []; let yy = p[1]; for (let i = 0; i < m; i++) { const k = 1 - 0.22 * i; lay.push(...crystal(p[0], yy, sz * k * s, sz * 2.4 * k * s)); yy += sz * 3.3 * k * s; } lay.push(L(drop(p[0], yy + sz * 0.6 * s, sz * 0.32 * s, sz * 0.9 * s), 90, { ang: 90, a: [0.2, 0.7] })); pieces.push({ d: 0, drift, layers: lay }); };
       const disc = (x, y, R, rings, drift, ang = 30, morph = 0) => { const p = U(x, y), iso = [];
         // morph > 0: the outer rings are circles; towards the middle they turn gradually into an organic blob and drift off-centre
         for (let k = 1; k <= rings; k++) { const rk = R * s * k / (rings + 0.5), t = morph ? Math.pow(1 - k / rings, 1.4) : 0, pl = [];
           for (let i = 0; i <= 120; i++) { const a = i / 120 * TAU, f = 1 + morph * t * (0.5 * Math.sin(2 * a + 0.6) + 0.34 * Math.sin(3 * a + 2.1) + 0.2 * Math.sin(5 * a + 4.0) + 0.1 * Math.sin(7 * a + 1.3)); pl.push([p[0] + morph * t * 0.3 * R * s * 0.5 + rk * f * Math.cos(a), p[1] - morph * t * 0.2 * R * s * 0.5 + rk * f * Math.sin(a)]); }
-          iso.push(pl); } const c = circle(p[0], p[1], R * s, 120); pieces.push({ d: 0, drift, layers: [sh(c, 10), L(c, 242, { ang, a: [0.0, 0.86] }, { lines: [lines(iso, 0.9, white(0.7)), lines([c], 1.3, dark(0.55), true)] })] }); };
-      const pebbles = (x, y, k, drift) => { const p = U(x, y); pieces.push({ d: 0, drift, layers: [L(ellipse(p[0], p[1], 46 * k * s, 12 * k * s), 190, { ang: 90, a: [0.1, 0.8] }), L(ellipse(p[0] + 3 * k * s, p[1] - 21 * k * s, 30 * k * s, 10 * k * s), 120, { ang: 80, a: [0.15, 0.85] }), L(circle(p[0] + 1 * k * s, p[1] - 44 * k * s, 14 * k * s), 240, { rad: [0.35, 0.3], r: 1, a: [0, 0.9] })] }); };
+          iso.push(pl); } const c = circle(p[0], p[1], R * s, 120); pieces.push({ d: 0, drift, layers: [sh(c, 10), L(c, 246, { ang, a: [0.0, 0.6] }, { lines: [lines(iso, 0.9, white(0.75)), lines([c], 1.2, dark(0.42), true)] })] }); };
+      const pebbles = (x, y, k, drift) => { const p = U(x, y); pieces.push({ d: 0, drift, layers: [L(ellipse(p[0], p[1], 46 * k * s, 12 * k * s), 214, { ang: 90, a: [0.08, 0.6] }), L(ellipse(p[0] + 3 * k * s, p[1] - 21 * k * s, 30 * k * s, 10 * k * s), 168, { ang: 80, a: [0.1, 0.62] }), L(circle(p[0] + 1 * k * s, p[1] - 44 * k * s, 14 * k * s), 240, { rad: [0.35, 0.3], r: 1, a: [0, 0.9] })] }); };
       if (ABOUT === 5) {
         // 5) MANIFOLD: a ringed disc rises behind a warped sheet; a ball rolls down the sheet; the film strip dissolves into noise
         disc(455, 215, 168, 9, [10, -70]);
@@ -404,7 +404,7 @@
       } else {
         // 7) TOTEM: balanced forms stacked on a plinth (slab, wire sphere, crystal, ringed disc), a film strip winding behind and dissolving into noise
         const TV = +(new URLSearchParams(location.search).get('t') ?? window.TOTEM_MODE ?? 2);   // 0 symmetric original, 1-5 asymmetric variations
-        const st = (x, y, rx, ry, tone, a, rot = 0) => { const p = U(x, y), el = ellipse(p[0], p[1], rx * s, ry * s, rot, 80); return [L(el.map(([q, b]) => [q + 3 * s, b + 8 * s]), 40, null, { op: 0.2 }), L(el, tone, { ang: 10, a }, { lines: [lines([el], 1.1, dark(0.5), true)] })]; };
+        const st = (x, y, rx, ry, tone, a, rot = 0) => { const p = U(x, y), el = ellipse(p[0], p[1], rx * s, ry * s, rot, 80); return [L(el.map(([q, b]) => [q + 3 * s, b + 8 * s]), 40, null, { op: 0.14 }), L(el, Math.round(tone + (255 - tone) * 0.4), { ang: 10, a: [a[0] * 0.7, a[1] * 0.72] }, { lines: [lines([el], 1.1, dark(0.4), true)] })]; };
         const put = (drift, ...ls) => pieces.push({ d: 0, drift, layers: ls.flat() });
         const ball = (x, y, R, drift) => { const p = U(x, y); put(drift, [gridSphere(p[0], p[1], R * s)]); };
         const cryst = (x, y, w2, h2, drift) => { const p = U(x, y); put(drift, crystal(p[0], p[1], w2 * s, h2 * s)); };
