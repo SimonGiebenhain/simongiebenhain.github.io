@@ -57,6 +57,10 @@
 
     <section class="sec" id="research">
       <div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Research" data-sub="14 papers · 2021 – 2026" data-set="research"></canvas><h2 class="sr">Research</h2></div>
+      <div class="pub-filter" role="group" aria-label="Filter publications">
+        <button class="btn on" type="button" data-f="all">All <span id="n-all"></span></button>
+        <button class="btn" type="button" data-f="lead">As lead author <span id="n-lead"></span></button>
+      </div>
       {{PUBS}}
     </section>
 
@@ -155,5 +159,28 @@
       if (te && tot) te.textContent = tot.toLocaleString('en');
     })();
   </script>
+<script>
+  // publication filter + BibTeX toggles
+  (function () {
+    const pubs = [...document.querySelectorAll('#research .pub')], btns = [...document.querySelectorAll('.pub-filter .btn')];
+    const nl = pubs.filter(p => p.dataset.lead === '1').length;
+    const a = document.getElementById('n-all'), l = document.getElementById('n-lead');
+    if (a) a.textContent = pubs.length; if (l) l.textContent = nl;
+    btns.forEach(b => b.addEventListener('click', () => {
+      btns.forEach(o => o.classList.toggle('on', o === b));
+      pubs.forEach(p => { p.hidden = b.dataset.f === 'lead' && p.dataset.lead !== '1'; });
+      window.dispatchEvent(new Event('resize'));   // the art re-measures its zones
+    }));
+    document.querySelectorAll('.bib-btn').forEach(b => b.addEventListener('click', () => {
+      const box = b.closest('.pub').querySelector('.bib'); box.hidden = !box.hidden; b.setAttribute('aria-expanded', String(!box.hidden));
+      window.dispatchEvent(new Event('resize'));
+    }));
+    document.querySelectorAll('.bib-copy').forEach(b => b.addEventListener('click', () => {
+      const pre = b.parentElement.querySelector('pre');
+      (navigator.clipboard ? navigator.clipboard.writeText(pre.textContent) : Promise.reject()).then(() => { b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 1400); }, () => {
+        const r = document.createRange(); r.selectNodeContents(pre); const s = getSelection(); s.removeAllRanges(); s.addRange(r); });
+    }));
+  })();
+</script>
 </body>
 </html>

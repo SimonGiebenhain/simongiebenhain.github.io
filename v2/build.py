@@ -1,3 +1,4 @@
+import json
 """Build v2/index.html from _data/publist.yml + the extras below.  Run: python v2/build.py"""
 import html, re, pathlib, yaml
 
@@ -17,7 +18,7 @@ EXTRA = {
     "DiffusionAvatars": ("CVPR 2024", [("Code", "https://github.com/tobias-kirschstein/diffusion-avatars")]),
     "NeRSemble": ("SIGGRAPH 2023 · ACM TOG", [("Code", "https://github.com/tobias-kirschstein/nersemble"), ("Data", "https://github.com/tobias-kirschstein/nersemble-data")]),
     "Learning Neural Parametric": ("CVPR 2023", [("Code + Data", "https://github.com/SimonGiebenhain/NPHM")]),
-    "Neural Puppeteer": ("ACCV 2022", [("Project Page", "https://urs-waldmann.github.io/NePu/")]),
+    "Neural Puppeteer": ("ACCV 2022", [("Project Page", "https://urs-waldmann.github.io/NePu/"), ("Code", "https://github.com/urs-waldmann/NePu/")]),
     "AIR-Nets": ("3DV 2021", [("Code", "https://github.com/SimonGiebenhain/AIR-Nets")]),
     "Radar Ghost": ("RA-L 2021", []),
 }
@@ -53,6 +54,10 @@ def media_size(img):
     return Image.open(path).size
 
 
+_PL = pathlib.Path(__file__).with_name("pub_links.json")
+PUB_LINKS = json.loads(_PL.read_text()) if _PL.exists() else []   # arXiv + BibTeX per paper, taken from the project pages
+
+
 def pub_html(p):
     title = fix(TITLE_FIX.get(p["title"], p["title"]))
     venue, links = next((v for k, v in EXTRA.items() if title.startswith(k)), (None, []))
@@ -76,16 +81,25 @@ def pub_html(p):
         media = f'<div class="media{fit}" style="aspect-ratio:{w}/{h}"><img src="{src}" alt="" loading="lazy"></div>'
     themes = next((v for k, v in THEMES.items() if title.startswith(k)), "")
     v = f'<div class="venue">{venue}</div>' if venue else '<div class="venue tbd">[venue]</div>'
+    meta = next((m for m in PUB_LINKS if title.lower().startswith(m["key"].lower()) or (m["key"] == "NPHM" and title.startswith("Learning Neural Parametric"))), {})
+    if meta.get("arxiv") and not any(t == "arXiv" for t, _ in links):
+        links.insert(1 if links and links[0][0] == "Project Page" else 0, ("arXiv", meta["arxiv"]))
+    links = [(t, u) for t, u in links if not (t == "Paper" and "arxiv.org" in u and any(t2 == "arXiv" for t2, _ in links))]
     lk = "".join(f'<a class="btn" href="{u}">{t}</a>' for t, u in links)
+    bib = ""
+    if meta.get("bibtex"):
+        lk += '<button class="btn bib-btn" type="button" aria-expanded="false">BibTeX</button>'
+        bib = f'<div class="bib" hidden><button class="btn bib-copy" type="button">Copy</button><pre>{html.escape(meta["bibtex"].strip())}</pre></div>'
+    lead = "1" if re.match(r"\s*Simon Giebenhain", fix(p["authors"])) else "0"   # first or shared-first author
     return f"""
-      <article class="pub" data-themes="{themes}">
-        {media}
-        <div>
+      <article class="pub" data-themes="{themes}" data-lead="{lead}">
+        <div class="top">{media}<div class="plinks">{lk}</div></div>
+        <div class="txt">
           {v}
           <h4>{html.escape(title)}</h4>
           <p class="authors">{authors}</p>
           <p class="desc">{html.escape(fix(p['description']))}</p>
-          <div class="plinks">{lk}</div>
+          {bib}
         </div>
       </article>"""
 
@@ -105,12 +119,20 @@ repo_html = "".join(
 total = sum(s for *_, s in REPOS)
 
 
+for x in json.loads((ROOT / "v2/extra_pubs.json").read_text()):
+    i = next(i for i, p in enumerate(pubs) if TITLE_FIX.get(p["title"], p["title"]).startswith(x["after"]))
+    pubs.insert(i if x.get("before") else i + 1, x)
+    EXTRA[x["title"].split(":")[0].split("?")[0]] = (x["venue"], [("Code", x["code"])] if x.get("code") else [])
+
+
 def zones(pubs):
     """Research is split into art zones (one composition each) grouped by topic."""
-    cuts = [(0, 4), (4, 7), (7, 11), (11, len(pubs))]
+    idx = lambda key: next(i for i, p in enumerate(pubs) if p["title"].startswith(key))
+    c1, c2, c3 = idx("BecomingLit"), idx("MonoNPHM"), idx("Neural Puppeteer")   # light stage | coordinates | machines
+    cuts = [(0, c1), (c1, c2), (c2, c3), (c3, len(pubs))]
     out = []
     for z, (a, e) in enumerate(cuts):
-        head = HEAD if z == 0 else ""
+        head = HEAD + FILTER if z == 0 else ""
         out.append(f'<div class="zone" data-comp>{head}' + "".join(pub_html(p) for p in pubs[a:e]) + "</div>")
     return "".join(out)
 
@@ -119,6 +141,10 @@ tpl = (ROOT / "v2/template.html").read_text()
 m = re.search(r'(<div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Research"[^>]*>.*?</div>)', tpl, re.S)
 HEAD = m.group(1)
 tpl = tpl.replace(HEAD, "", 1)
+m = re.search(r'\s*<div class="pub-filter".*?</div>', tpl, re.S)
+FILTER = m.group(0)
+tpl = tpl.replace(FILTER, "", 1)
+HEAD = re.sub(r'data-sub="[^"]*"', f'data-sub="{len(pubs)} papers · 2021 – 2026"', HEAD)
 out = (tpl.replace("{{PUBS}}", zones(pubs))
           .replace("{{REPOS}}", repo_html)
           .replace("{{TOTAL_STARS}}", f"{total:,}"))

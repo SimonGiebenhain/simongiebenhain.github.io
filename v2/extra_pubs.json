@@ -1,0 +1,72 @@
+[
+ {
+  "title": "Reason2Relight: Relighting Gaussian Scenes with VLM Priors",
+  "image": "reason2relight.mp4",
+  "description": "Makes existing 3D Gaussian scenes relightable by segmenting rendered views into material parts and letting a vision-language model estimate each part's roughness and metallicity, instead of relying on inverse rendering.",
+  "authors": "Jonathan Schmidt, Simon Giebenhain, Matthias Nießner",
+  "link": {
+   "url": "https://jonathsch.github.io/reason2relight/",
+   "display": "Project Page"
+  },
+  "venue": "Preprint 2026",
+  "code": "https://github.com/jonathsch/reason2relight",
+  "after": "Video Diffusion Avatars",
+  "before": true
+ },
+ {
+  "title": "How to Build Digital Humans? From Priors to Photorealistic Avatars",
+  "image": "digital_humans_star.webp",
+  "description": "A state-of-the-art report surveying controllable 3D human avatar creation, with a taxonomy of head, full-body and layered avatar methods organised by representation, body region and the priors they use.",
+  "authors": "Wojciech Zielonka, Tobias Kirschstein, Timo Bolkart, Simon Giebenhain, Vanessa Sklyarova, Xiang Deng, Donglai Xiang, Shunsuke Saito, Yebin Liu, Matthias Nießner, Justus Thies",
+  "link": {
+   "url": "https://wojciechzielonka.com/how-to-build-digital-humans/",
+   "display": "Project Page"
+  },
+  "venue": "Eurographics 2026 · STAR",
+  "code": "https://github.com/Zielon/how-to-build-digital-humans",
+  "after": "Video Diffusion Avatars",
+  "before": false
+ },
+ {
+  "title": "Face Anything: 4D Face Reconstruction from Any Image Sequence",
+  "image": "faceanything.mp4",
+  "description": "A feed-forward model that jointly predicts depth and per-pixel canonical facial coordinates from image sequences, yielding temporally consistent 4D face reconstruction and dense facial point tracking.",
+  "authors": "Umut Kocasari, Simon Giebenhain, Richard Shaw, Matthias Nießner",
+  "link": {
+   "url": "https://kocasariumut.github.io/FaceAnything/",
+   "display": "Project Page"
+  },
+  "venue": "ECCV 2026",
+  "code": "https://github.com/kocasariumut/FaceAnything",
+  "after": "How to Build Digital Humans",
+  "before": false
+ },
+ {
+  "title": "HeadCraft: Modeling High-Detail Shape Variations for Animated 3DMMs",
+  "image": "headcraft.webp",
+  "description": "A generative model of detailed 3D head geometry that learns UV displacement maps on top of an articulated 3DMM from registered NPHM scans, keeping explicit animation control while adding high-frequency detail.",
+  "authors": "Artem Sevastopolsky, Philip-William Grassal, Simon Giebenhain, ShahRukh Athar, Luisa Verdoliva, Matthias Nießner",
+  "link": {
+   "url": "https://seva100.github.io/headcraft/",
+   "display": "Project Page"
+  },
+  "venue": "3DV 2025",
+  "code": "https://github.com/seva100/headcraft",
+  "after": "BecomingLit",
+  "before": false
+ },
+ {
+  "title": "GaussianAvatars: Photorealistic Head Avatars with Rigged 3D Gaussians",
+  "image": "gaussianavatars.mp4",
+  "description": "Creates photorealistic, fully controllable head avatars by rigging 3D Gaussian splats to the triangles of a parametric morphable face model and optimising both jointly from multi-view video.",
+  "authors": "Shenhan Qian, Tobias Kirschstein, Liam Schoneveld, Davide Davoli, Simon Giebenhain, Matthias Nießner",
+  "link": {
+   "url": "https://shenhanqian.github.io/gaussian-avatars",
+   "display": "Project Page"
+  },
+  "venue": "CVPR 2024",
+  "code": "https://github.com/ShenhanQian/GaussianAvatars",
+  "after": "DiffusionAvatars",
+  "before": false
+ }
+]

@@ -259,3 +259,25 @@ html.d7:not(.art-narrow) canvas.orn.banner, html.d8:not(.art-narrow) canvas.orn.
 .star-total { margin: 0 0 14px 4px; color: var(--muted); font-size: 14.5px; }
 .star-total b { font: 400 34px var(--serif); color: var(--ink); margin-right: 6px; font-variant-numeric: tabular-nums; }
 .repo { padding-top: 10px; padding-bottom: 10px; }
+
+/* --- wider column; links beside the media; filter; BibTeX --- */
+@media (min-width: 1000px) { .sec { width: min(720px, 100% - 32px); } }
+.pub { gap: 12px; }
+.pub[hidden] { display: none; }
+.pub .top { display: grid; grid-template-columns: minmax(0, 1fr) 124px; gap: 14px; align-items: start; }
+.pub .top .plinks { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 7px; }
+.pub .top .plinks .btn { justify-content: center; font-size: 12.5px; padding: 5px 10px; cursor: pointer; font-family: inherit; color: inherit; }
+.pub .txt { padding: 0 4px 2px; }
+.pub .desc { margin-bottom: 2px; }
+.pub-filter { display: flex; gap: 8px; margin: -4px 0 18px; }
+.pub-filter .btn { cursor: pointer; font-family: inherit; color: var(--muted); }
+.pub-filter .btn span { color: var(--faint); font-size: 11.5px; }
+.pub-filter .btn.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.pub-filter .btn.on span { color: inherit; opacity: 0.65; }
+.bib { position: relative; margin-top: 10px; border: 1px solid var(--rule); border-radius: 10px; background: rgba(30,29,27,0.04); }
+.bib pre { margin: 0; padding: 12px 14px; font: 11.5px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bib .bib-copy { position: absolute; top: 8px; right: 8px; font-size: 11.5px; padding: 2px 9px; cursor: pointer; font-family: inherit; color: inherit; }
+@media (max-width: 640px) {
+  .pub .top { grid-template-columns: 1fr; gap: 10px; }
+  .pub .top .plinks { flex-direction: row; flex-wrap: wrap; }
+}

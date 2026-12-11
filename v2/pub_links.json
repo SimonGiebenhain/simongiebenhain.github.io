@@ -1,0 +1,192 @@
+[
+ {
+  "key": "Video Diffusion Avatars",
+  "arxiv": "https://arxiv.org/abs/2610.23772",
+  "arxiv_source": "project-page",
+  "bibtex": "@article{giebenhain2026vda,\n  title   = {Video Diffusion Avatars: Taming Video Diffusion Models into Controllable 3D Avatars},\n  author  = {Giebenhain, Simon and Kirschstein, Tobias and Schoneveld, Liam and\n             Davoli, Davide and Chen, Zhe and Nie{\\ss}ner, Matthias},\n  journal = {arXiv preprint arXiv:2610.23772},\n  eprint  = {2610.23772},\n  archivePrefix = {arXiv},\n  url     = {https://arxiv.org/abs/2610.23772},\n  year    = {2026}\n}",
+  "bibtex_source": "project-page",
+  "code": "https://github.com/SimonGiebenhain/video-diffusion-avatars/",
+  "video": "https://youtu.be/llai-LGR6DI",
+  "venue_on_page": null
+ },
+ {
+  "key": "Pix2NPHM",
+  "arxiv": "https://arxiv.org/abs/2512.17773",
+  "arxiv_source": "project-page",
+  "bibtex": "@inproceedings{giebenhain2026pix2nphm,\n  title     = {{Pix2NPHM}: Learning to Regress {NPHM} Reconstructions From a Single Image},\n  author    = {Giebenhain, Simon and Kirschstein, Tobias and Schoneveld, Liam and Davoli, Davide and Chen, Zhe and Nie{\\ss}ner, Matthias},\n  booktitle = {European Conference on Computer Vision (ECCV)},\n  year      = {2026}\n}",
+  "bibtex_source": "project-page",
+  "code": "https://github.com/SimonGiebenhain/Pix2NPHM",
+  "video": "https://www.youtube.com/watch?v=MgpEJC5p1Ts",
+  "venue_on_page": null
+ },
+ {
+  "key": "FlexAvatar",
+  "arxiv": "https://arxiv.org/abs/2512.15599",
+  "arxiv_source": "project-page",
+  "bibtex": "@inproceedings{kirschstein2026flexavatar,\n  title={Flexavatar: Learning complete 3d head avatars with partial supervision},\n  author={Kirschstein, Tobias and Giebenhain, Simon and Nie{\\ss}ner, Matthias},\n  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},\n  pages={18193--18203},\n  year={2026}\n}",
+  "bibtex_source": "project-page",
+  "code": "https://github.com/tobias-kirschstein/flexavatar",
+  "video": "https://youtu.be/g8wxqYBlRGY",
+  "venue_on_page": null
+ },
+ {
+  "key": "Pixel3DMM",
+  "arxiv": "https://arxiv.org/abs/2505.00615",
+  "arxiv_source": "project-page",
+  "bibtex": "@article{giebenhain2025pixel3dmm,\n  title={Pixel3DMM: Versatile Screen-Space Priors for Single-Image 3D Face Reconstruction},\n  author={Giebenhain, Simon and Kirschstein, Tobias and R{\\\"{u}}nz, Rünz and Agapito,Lourdes and Nie{\\ss}ner, Matthias},\n  journal={arXiv preprint arXiv:2505.00615},\n  year={2025}\n}",
+  "bibtex_source": "project-page",
+  "code": "https://github.com/SimonGiebenhain/pixel3dmm",
+  "video": "https://www.youtube.com/watch?v=BwxwEXJwUDc",
+  "venue_on_page": null
+ },
+ {
+  "key": "BecomingLit",
+  "arxiv": "https://arxiv.org/abs/2506.06271",
+  "arxiv_source": "project-page",
+  "bibtex": "@inproceedings{\n  schmidt2025becominglit,\n  title={BecomingLit: Relightable Gaussian Avatars with Hybrid Neural Shading},\n  author={Jonathan Schmidt and Simon Giebenhain and Matthias Niessner},\n  booktitle={The Thirty-ninth Annual Conference on Neural Information Processing Systems},\n  year={2025},\n}",
+  "bibtex_source": "project-page",
+  "code": "https://github.com/jonathsch/becominglit",
+  "video": "https://youtu.be/xPyeIqKdszA",
+  "venue_on_page": "NeurIPS 2025"
+ },
+ {
+  "key": "NPGA",
+  "arxiv": "https://arxiv.org/abs/2405.19331",
+  "arxiv_source": "project-page",
+  "bibtex": "@inproceedings{giebenhain2024npga,\n author    = {Simon Giebenhain and Tobias Kirschstein and  Martin R{\\\"{u}}nz and Lourdes Agapito and Matthias Nie{\\ss}ner},\n title     = {NPGA: Neural Parametric Gaussian Avatars},\n booktitle = {SIGGRAPH Asia 2024 Conference Papers (SA Conference Papers '24), December 3-6, Tokyo, Japan},\n doi       = {10.1145/3680528.3687689},\n isbn      = {979-8-4007-1131-2/24/12},\n year      = {2024},\n}",
+  "bibtex_source": "project-page",
+  "code": null,
+  "video": "https://www.youtube.com/watch?v=t0S0OK7WnA4",
+  "venue_on_page": null
+ },
+ {
+  "key": "GGHead",
+  "arxiv": "https://arxiv.org/abs/2406.09377",
+  "arxiv_source": "project-page",
+  "bibtex": "@inproceedings{kirschstein2024gghead,\n    author = {Kirschstein, Tobias and Giebenhain, Simon and Tang, Jiapeng and Georgopoulos, Markos and Nie\\ss{}ner, Matthias},\n    title = {{GGHead: Fast and Generalizable 3D Gaussian Heads}},\n    year = {2024},\n    isbn = {9798400711312},\n    publisher = {Association for Computing Machinery},\n    address = {New York, NY, USA},\n    url = {https://doi.org/10.1145/3680528.3687686},\n    doi = {10.1145/3680528.3687686},\n    booktitle = {SIGGRAPH Asia 2024 Conference Papers},\n    articleno = {126},\n    numpages = {11},\n    keywords = {3D GAN, 3D head prior, 3D Gaussian Splatting},\n    series = {SA '24}\n}",
+  "bibtex_source": "project-page",
+  "code": "https://github.com/tobias-kirschstein/gghead",
+  "video": "https://youtu.be/M5vq3DoZ7RI",
+  "venue_on_page": "SIGGRAPH Asia 2024"
+ },
+ {
+  "key": "MonoNPHM",
+  "arxiv": "https://arxiv.org/abs/2312.06740",
+  "arxiv_source": "project-page",
+  "bibtex": "@inproceedings{giebenhain2024mononphm,\n author={Simon Giebenhain and Tobias Kirschstein and Markos Georgopoulos and  Martin R{\\\"{u}}nz and Lourdes Agapito and Matthias Nie{\\ss}ner},\n title={MonoNPHM: Dynamic Head Reconstruction from Monocular Videos},\n booktitle = {Proc. IEEE Conf. on Computer Vision and Pattern Recognition (CVPR)},\n year = {2024}}",
+  "bibtex_source": "project-page",
+  "code": "https://github.com/SimonGiebenhain/MonoNPHM",
+  "video": "https://www.youtube.com/watch?v=n-wjaC3UIeE",
+  "venue_on_page": "CVPR 2024 Highlight"
+ },
+ {
+  "key": "DiffusionAvatars",
+  "arxiv": "https://arxiv.org/abs/2311.18635",
+  "arxiv_source": "project-page",
+  "bibtex": "@inproceedings{kirschstein2024diffusionavatars,\n  title={Diffusionavatars: Deferred diffusion for high-fidelity 3d head avatars},\n  author={Kirschstein, Tobias and Giebenhain, Simon and Nie{\\ss}ner, Matthias},\n  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},\n  pages={5481--5492},\n  year={2024}\n}",
+  "bibtex_source": "project-page",
+  "code": "https://github.com/tobias-kirschstein/diffusion-avatars",
+  "video": "https://youtu.be/nSjDiiTnp2E",
+  "venue_on_page": "CVPR 2024"
+ },
+ {
+  "key": "NeRSemble",
+  "arxiv": "https://arxiv.org/abs/2305.03027",
+  "arxiv_source": "project-page",
+  "bibtex": "@article{kirschstein2023nersemble,\n    author = {Kirschstein, Tobias and Qian, Shenhan and Giebenhain, Simon and Walter, Tim and Nie\\ss{}ner, Matthias},\n    title = {NeRSemble: Multi-View Radiance Field Reconstruction of Human Heads},\n    year = {2023},\n    issue_date = {August 2023},\n    publisher = {Association for Computing Machinery},\n    address = {New York, NY, USA},\n    volume = {42},\n    number = {4},\n    issn = {0730-0301},\n    url = {https://doi.org/10.1145/3592455},\n    doi = {10.1145/3592455},\n    journal = {ACM Trans. Graph.},\n    month = {jul},\n    articleno = {161},\n    numpages = {14},\n}",
+  "bibtex_source": "project-page",
+  "code": "https://github.com/tobias-kirschstein/nersemble",
+  "video": "https://youtu.be/a-OAWqBzldU",
+  "venue_on_page": "SIGGRAPH 2023"
+ },
+ {
+  "key": "NPHM",
+  "arxiv": "https://arxiv.org/abs/2212.02761",
+  "arxiv_source": "project-page",
+  "bibtex": "@inproceedings{giebenhain2023nphm,\n author={Simon Giebenhain and Tobias Kirschstein and Markos Georgopoulos and  Martin R{\\\"{u}}nz and Lourdes Agapito and Matthias Nie{\\ss}ner},\n title={Learning Neural Parametric Head Models},\n booktitle = {Proc. IEEE Conf. on Computer Vision and Pattern Recognition (CVPR)},\n year = {2023}}",
+  "bibtex_source": "project-page",
+  "code": "https://github.com/SimonGiebenhain/NPHM",
+  "video": "https://www.youtube.com/watch?v=0mDk2tFOJCg",
+  "venue_on_page": "CVPR 2023"
+ },
+ {
+  "key": "Neural Puppeteer",
+  "arxiv": null,
+  "arxiv_source": null,
+  "bibtex": "@InProceedings{Giebenhain_2022_ACCV,\n    author    = {Giebenhain, Simon and Waldmann, Urs and Johannsen, Ole and Goldluecke, Bastian},\n    title     = {Neural Puppeteer: Keypoint-Based Neural Rendering of Dynamic Shapes},\n    booktitle = {Proceedings of the Asian Conference on Computer Vision (ACCV)},\n    month     = {December},\n    year      = {2022},\n    pages     = {2830-2847}\n}",
+  "bibtex_source": "cvf",
+  "code": "https://github.com/urs-waldmann/NePu/",
+  "video": null,
+  "venue_on_page": "Proceedings of the Asian Conference on Computer Vision (ACCV), 2022, pp. 2830-2847"
+ },
+ {
+  "key": "AIR-Nets",
+  "arxiv": "https://arxiv.org/abs/2110.11860",
+  "arxiv_source": "arxiv-search",
+  "bibtex": "@inproceedings{giebenhain2021airnets,\ntitle={AIR-Nets: An Attention-Based Framework for Locally Conditioned Implicit Representations},\nauthor={Giebenhain, Simon and Goldluecke, Bastian},\nbooktitle={2021 International Conference on 3D Vision (3DV)},\nyear={2021},\norganization={IEEE}\n}",
+  "bibtex_source": "github-readme",
+  "code": "https://github.com/SimonGiebenhain/AIR-Nets",
+  "video": null,
+  "venue_on_page": null
+ },
+ {
+  "key": "Radar Ghost Target Detection",
+  "arxiv": null,
+  "arxiv_source": null,
+  "bibtex": null,
+  "bibtex_source": null,
+  "code": null,
+  "video": null,
+  "venue_on_page": null
+ },
+ {
+  "key": "Reason2Relight",
+  "arxiv": "https://arxiv.org/abs/2612.02417",
+  "arxiv_source": "project-page",
+  "bibtex": "@article{schmidt2026reason2relight,\n  title={Reason2Relight: Relighting Gaussian Scenes with VLM Priors},\n  author={Jonathan Schmidt and Simon Giebenhain and Matthias Niessner},\n  journal={arXiv preprint arXiv:2612.02417},\n  year={2026},\n}",
+  "bibtex_source": "project-page",
+  "code": "https://github.com/jonathsch/reason2relight",
+  "video": null,
+  "venue_on_page": null
+ },
+ {
+  "key": "How to Build Digital Humans",
+  "arxiv": "https://arxiv.org/abs/2607.04341",
+  "arxiv_source": "project-page",
+  "bibtex": "@article{zielonka2026star,\n  author    = {Zielonka, Wojciech and Kirschstein, Tobias and Bolkart, Timo and Giebenhain, Simon and Sklyarova, Vanessa and Deng, Xiang and Xiang, Donglai and Saito, Shunsuke and Liu, Yebin and Nie{\\ss}ner, Matthias and Thies, Justus},\n  title     = {How to Build Digital Humans? From Priors to Photorealistic Avatars},\n  journal   = {Computer Graphics Forum (Eurographics State-of-the-Art Report)},\n  volume    = {45},\n  number    = {2},\n  year      = {2026},\n}",
+  "bibtex_source": "project-page",
+  "code": "https://github.com/Zielon/how-to-build-digital-humans",
+  "video": null,
+  "venue_on_page": null
+ },
+ {
+  "key": "Face Anything",
+  "arxiv": "https://arxiv.org/abs/2604.19702",
+  "arxiv_source": "project-page",
+  "bibtex": "@inproceedings{kocasari2026face,\n  title={Face anything: 4d face reconstruction from any image sequence},\n  author={Kocasar{\\i}, Umut and Giebenhain, Simon and Shaw, Richard and Nie{\\ss}ner, Matthias},\n  booktitle={European Conference on Computer Vision},\n  pages={269--287},\n  year={2026},\n  organization={Springer}\n}",
+  "bibtex_source": "project-page",
+  "code": "https://github.com/kocasariumut/FaceAnything",
+  "video": null,
+  "venue_on_page": null
+ },
+ {
+  "key": "HeadCraft",
+  "arxiv": "https://arxiv.org/abs/2312.14140",
+  "arxiv_source": "project-page",
+  "bibtex": "@article{sevastopolsky2023headcraft,\n  title={HeadCraft: Modeling High-Detail Shape Variations for Animated 3DMMs},\n  author={Sevastopolsky, Artem and Grassal, Philip-William and Giebenhain, Simon and Athar, Shah{R}ukh and Verdoliva, Luisa and Nie{\\ss}ner, Matthias},\n  publisher={arXiv},\n  primaryClass={cs.CV},\n  year={2023}\n}",
+  "bibtex_source": "project-page",
+  "code": "https://github.com/seva100/headcraft",
+  "video": null,
+  "venue_on_page": null
+ },
+ {
+  "key": "GaussianAvatars",
+  "arxiv": "https://arxiv.org/abs/2312.02069",
+  "arxiv_source": "project-page",
+  "bibtex": "@inproceedings{qian2024gaussianavatars,\n  title={Gaussianavatars: Photorealistic head avatars with rigged 3d gaussians},\n  author={Qian, Shenhan and Kirschstein, Tobias and Schoneveld, Liam and Davoli, Davide and Giebenhain, Simon and Nie{\\ss}ner, Matthias},\n  booktitle={Proceedings of the IEEE/CVF Conference on Computer Vision and Pattern Recognition},\n  pages={20299--20309},\n  year={2024}\n}",
+  "bibtex_source": "project-page",
+  "code": "https://github.com/ShenhanQian/GaussianAvatars",
+  "video": null,
+  "venue_on_page": null
+ }
+]
