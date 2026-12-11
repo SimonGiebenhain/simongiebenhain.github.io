@@ -202,7 +202,7 @@
   }
 
   // ---------- About artworks without bottleneck (?a=1..3): a convex, sharp-cornered coordinate sheet next to the card ----------
-  const ABOUT = +(new URLSearchParams(location.search).get('a') ?? window.ABOUT_MODE ?? 4);
+  const ABOUT = +(new URLSearchParams(location.search).get('a') ?? window.ABOUT_MODE ?? 7);
   // convex sheet: four sharp corners, edges bowed outwards, optional bump in the interior (zero at the rim)
   function sheet(c00, c10, c11, c01, bow, bump) {
     const un = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
@@ -357,11 +357,11 @@
     pieces.push({ d: 0, drift: [0, 0], layers: [L(circle(hz[0], hz[1], 350 * s), null, { rad: [0.5, 0.5], r: 0.5, a: [0.34, 0] })] });
     if (ABOUT >= 5) {   // faceless alternatives, same idiom: 5 manifold landscape, 6 sliced bust, 7 balanced totem
       const sh = (poly, d = 8) => L(poly.map(([x, y]) => [x + d * 0.7 * s, y + d * s]), 40, null, { op: 0.17 });
-      const film = (ctrl, drift) => {
-        const fs = band(ctrl, 56, 48, 0.05, 84), n = fs.c.length, frames = [], holes = [];
+      const film = (ctrl, drift, np = 84, sw = 0.05) => {
+        const fs = band(ctrl, 56, 48, sw, np), n = fs.c.length, frames = [], holes = [];
         for (let i = 3; i + 6 < n; i += 9) { const a = fs.c[i], b2 = fs.c[i + 6], dx = b2[0] - a[0], dy = b2[1] - a[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l * 17 * s, ny = dx / l * 17 * s; frames.push([[a[0] + nx, a[1] + ny], [b2[0] + nx, b2[1] + ny], [b2[0] - nx, b2[1] - ny], [a[0] - nx, a[1] - ny]]); }
         for (const off of [-23, 23]) offsetLine(fs.c, off * s).forEach((p, i) => { if (i % 3 === 1) holes.push([p[0], p[1], 1.8 * s, 'rgba(246,243,236,0.85)']); });
-        pieces.push({ d: 0, drift, layers: [sh(fs.poly), L(fs.poly, 52, { ang: 90, a: [0.1, 0.5] }, { dots: holes }), ...frames.map((f, k) => L(f, 240, { ang: 40 + 30 * k, a: [0.06 + 0.1 * k, 0.16 + 0.1 * k] }))] });
+        pieces.push({ d: 0, drift, layers: [sh(fs.poly), L(fs.poly, 52, { ang: 90, a: [0.1, 0.5] }, { dots: holes }), ...frames.map((f, k) => { const q = Math.min(0.75, frames.length > 9 ? 0.75 * k / (frames.length - 1) : 0.1 * k); return L(f, 240, { ang: 40 + 30 * k, a: [0.06 + q, 0.16 + q] }); })] });
         const fe = fs.c[n - 1], pe = fs.c[n - 4], ux = fe[0] - pe[0], uy = fe[1] - pe[1], ul = Math.hypot(ux, uy) || 1, sq = [], gr = [];
         for (let k = 0; k < 4; k++) { const c = [fe[0] + ux / ul * (30 + 40 * k) * s + (r() - 0.5) * 22 * s, fe[1] + uy / ul * (30 + 40 * k) * s + (r() - 0.5) * 22 * s], z = (15 - 3 * k) * s, a = 0.5 + r(); sq.push([[c[0] - z * Math.cos(a), c[1] - z * Math.sin(a)], [c[0] + z * Math.sin(a), c[1] - z * Math.cos(a)], [c[0] + z * Math.cos(a), c[1] + z * Math.sin(a)], [c[0] - z * Math.sin(a), c[1] + z * Math.cos(a)]]); }
         for (let k = 0; k < 18; k++) { const d = r(); gr.push(circle(fe[0] + ux / ul * (20 + 200 * d) * s + (r() - 0.5) * (30 + 90 * d) * s, fe[1] + uy / ul * (20 + 200 * d) * s + (r() - 0.5) * (30 + 90 * d) * s, (3 - 2.2 * d) * s, 8)); }
@@ -398,9 +398,8 @@
         film([560, 520, 620, 590, 700, 560, 705, 470, 668, 420], [50, 50]);
         pebbles(452, 118, 0.85, [0, -90]); cloudAt(250, 170, 96, [-50, -30]); beads(672, 190, 130, 5, [60, -60], 8); gems(262, 330, 2, 7, [-30, 20]);
       } else {
-        // 7) TOTEM: balanced forms stacked on a plinth (slab, wire sphere, crystal, ringed disc), a band of curved space winding behind
-        const g1 = band([250, 600, 200, 480, 330, 400, 520, 360, 680, 310, 690, 170, 560, 110, 430, 150], 96, 34, 0.5);
-        pieces.push({ d: 0, drift: [-40, -40], layers: [sh(g1.poly), L(g1.poly, 244, { ang: 20, a: [0.0, 0.9] }, { lines: [lines(veins(g1, [0.33, 0.66]).concat(ribs(g1, 6)), 0.8, dark(0.28)), lines([g1.poly], 1.1, dark(0.5), true)] })] });
+        // 7) TOTEM: balanced forms stacked on a plinth (slab, wire sphere, crystal, ringed disc), a film strip winding behind and dissolving into noise
+        film([250, 610, 190, 480, 330, 400, 520, 360, 690, 320, 705, 170, 610, 100], [-40, -40], 200, 0.5);   // the film strip is the winding band
         const cx = 452, st = (y, rx, ry, tone, a) => { const p = U(cx, y), el = ellipse(p[0], p[1], rx * s, ry * s, 0, 80); return [L(el.map(([q, b]) => [q + 3 * s, b + 8 * s]), 40, null, { op: 0.2 }), L(el, tone, { ang: 10, a }, { lines: [lines([el], 1.1, dark(0.5), true)] })]; };
         pieces.push({ d: 0, drift: [0, 60], layers: [...st(600, 150, 30, 150, [0.2, 0.8]), ...st(566, 104, 22, 236, [0.02, 0.8]), ...st(538, 66, 15, 110, [0.2, 0.85])] });
         const sp = U(cx, 462); pieces.push({ d: 0, drift: [30, 20], layers: [gridSphere(sp[0], sp[1], 64 * s)] });
@@ -408,7 +407,6 @@
         const cr = U(cx, 318); pieces.push({ d: 0, drift: [10, -40], layers: crystal(cr[0], cr[1], 34 * s, 92 * s) });
         disc(cx, 178, 96, 6, [0, -80]);
         pebbles(cx, 72, 0.8, [0, -110]);
-        film([560, 560, 640, 600, 705, 540, 690, 450, 640, 420], [60, 50]);
         cloudAt(258, 190, 96, [-50, -30]); beads(668, 80, 130, 5, [60, -60], 8); gems(300, 300, 2, 7, [-30, 20]); gems(600, 250, 2, 6, [30, -20]);
       }
       return;
