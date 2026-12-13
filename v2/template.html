@@ -67,11 +67,13 @@
     <section class="sec" id="code" data-comp="2">
       <div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Code & Data" data-sub="{{TOTAL_STARS}} GitHub stars · 3 datasets" data-set="code"></canvas><h2 class="sr">Code &amp; Data</h2></div>
       <div class="card pad block codebox">
+        <h3>Open-source research code</h3><canvas class="orn rule" data-orn="rule"></canvas>
         <p class="star-total"><b id="star-total">{{TOTAL_STARS}}</b> <span>★ GitHub stars across my repositories</span></p>
         <div class="repos">{{REPOS}}</div>
       </div>
 
-      <h3 class="card tag">Datasets</h3>
+      <div class="card pad block codebox">
+        <h3>Open-source datasets</h3><canvas class="orn rule" data-orn="rule"></canvas>
       <div class="data">
         <div class="dataset">
           <h4>NPHM dataset</h4>
@@ -95,6 +97,7 @@
           <a class="btn" href="https://github.com/jonathsch/becominglit">GitHub</a>
         </div>
       </div>
+      </div>
     </section>
 
     <section class="sec" id="misc" data-comp="3">
@@ -116,11 +119,8 @@
         <li><span class="when">Graphics</span><span>SIGGRAPH · SIGGRAPH Asia · Eurographics</span></li>
         <li><span class="when">Award</span><span>Outstanding Reviewer, CVPR 2026</span></li>
       </ul></div>
-      <div class="card pad block"><h3>Hobbies</h3><canvas class="orn rule" data-orn="rule"></canvas><div class="hobbies">
-        <div class="hobby"><canvas class="orn hob" data-orn="peak"></canvas><h4>Outdoors</h4><p>Bouldering, hiking and enjoying nature.</p></div>
-        <div class="hobby"><canvas class="orn hob" data-orn="lens"></canvas><h4>Photography</h4><p>Looking at the world through a lens.</p></div>
-        <div class="hobby"><canvas class="orn hob" data-orn="yarn"></canvas><h4>Crafts</h4><p>Knitting, clay, wire art and other things made by hand.</p></div>
-      </div></div>
+      <div class="card pad block"><h3>Hobbies</h3><canvas class="orn rule" data-orn="rule"></canvas><canvas class="orn hobart" data-orn="hobbies" role="img" aria-label="Mountains, a camera lens, a ball of yarn and a clay vase"></canvas>
+        <p class="hobline">Bouldering, hiking and time in nature · photography · crafts such as knitting, clay and wire art.</p></div>
     </section>
   </main>
 
@@ -142,10 +142,17 @@
     document.querySelectorAll('.pub').forEach(card => {
       const m = card.querySelector('.media[data-video]'); if (!m) return;
       const v = m.querySelector('video');
-      const prime = () => { if (v.dataset.primed) return; v.dataset.primed = '1'; v.muted = true; v.preload = 'auto'; v.src = v.dataset.src; v.load(); };
-      if ('IntersectionObserver' in window) new IntersectionObserver((es, ob) => { if (es.some(e => e.isIntersecting)) { prime(); ob.disconnect(); } }, { rootMargin: '700px 0px' }).observe(card); else prime();
-      const play = () => { prime(); m.classList.add('playing'); const pr = v.play(); if (pr && pr.catch) pr.catch(() => { if (v.paused) m.classList.remove('playing'); }); };
-      const stop = () => { v.pause(); m.classList.remove('playing'); };
+      let want = false;
+      const ready = () => { if (want) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } };
+      const direct = () => { v.src = v.dataset.src; v.load(); ready(); };
+      const prime = () => {
+        if (v.dataset.primed) return; v.dataset.primed = '1'; v.muted = true; v.preload = 'auto';
+        if (!window.fetch || location.protocol === 'file:') return direct();
+        fetch(v.dataset.src).then(r => (r.ok ? r.blob() : Promise.reject())).then(bl => { v.src = URL.createObjectURL(bl.type ? bl : new Blob([bl], { type: 'video/mp4' })); v.load(); ready(); }).catch(direct);
+      };
+      if ('IntersectionObserver' in window) new IntersectionObserver((es, ob) => { if (es.some(e => e.isIntersecting)) { prime(); ob.disconnect(); } }, { rootMargin: '900px 0px' }).observe(card); else prime();
+      const play = () => { want = true; m.classList.add('playing'); prime(); if (v.src) ready(); };
+      const stop = () => { want = false; v.pause(); m.classList.remove('playing'); };
       // mouse: play while hovering. Touch: a tap toggles (touch browsers also fire mouseenter on a tap, which would start and at once stop the video)
       const touch = () => matchMedia('(hover: none)').matches;
       card.addEventListener('mouseenter', () => { if (!touch()) play(); });

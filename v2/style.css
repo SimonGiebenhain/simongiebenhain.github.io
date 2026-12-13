@@ -301,3 +301,9 @@ video { -webkit-tap-highlight-color: transparent; }
 .hobby p { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
 canvas.orn.hob { width: 96px; height: 96px; margin: 0 auto; }
 @media (max-width: 640px) { .hobbies { grid-template-columns: 1fr; } .hobby { display: grid; grid-template-columns: 72px 1fr; column-gap: 14px; text-align: left; align-items: center; } .hobby canvas.orn.hob { width: 72px; height: 72px; grid-row: span 2; } .hobby h4 { margin: 0; align-self: end; } .hobby p { align-self: start; } }
+
+/* --- titled code / dataset boxes; hobbies artwork --- */
+.codebox .data .dataset { background: rgba(255,255,255,0.35); backdrop-filter: none; -webkit-backdrop-filter: none; }
+.codebox .data { margin-top: 2px; }
+canvas.orn.hobart { width: 100%; margin: 4px 0 2px; }
+.hobline { margin: 6px 2px 2px; font-size: 14.5px; color: var(--muted); }

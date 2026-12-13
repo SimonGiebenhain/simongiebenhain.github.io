@@ -13,7 +13,7 @@ out.mkdir(parents=True, exist_ok=True)
 html = (ROOT / "v2/index.html").read_text()
 refs = sorted(set(re.findall(r'\.\./((?:images|docs)/[^"\' )]+)', html)))
 (out / "index.html").write_text(html.replace("../images/", "images/").replace("../docs/", "docs/"))
-for f in ("style.css", "art.js", "docart.js"):
+for f in ("style.css", "art.js", "docart.js", "serve.py"):
     shutil.copy2(ROOT / "v2" / f, out / f)
 for r in refs:
     (out / r).parent.mkdir(parents=True, exist_ok=True)

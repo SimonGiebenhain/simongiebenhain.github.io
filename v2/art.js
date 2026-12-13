@@ -721,7 +721,7 @@
         // fan-out runs while the banner travels from 75 % to 20 % of the screen height
         const fan = layout.wide ? smooth(H * 0.75, H * 0.2, br.top) : narrowFan ? smooth(H * 0.5, H * 0.04, br.top) : 0;   // phones: the bunting stays intact until the banner is near the top
         const vis = smooth(H + 40, H - 80, br.top) * (layout.wide || narrowFan ? 1 : 1 - smooth(60, -br.height, br.top));
-        strip = { fan, vis, br };
+        strip = { fan: i === 1 && layout.wide ? Math.max(fan, smooth(H * 0.16, H * 0.58, scrollY)) : fan, vis, br };
         ein = 0;
       }
       const CP = CALM();
@@ -741,7 +741,7 @@
         // gradual: the artwork loosens slowly while its zone scrolls by, then the change speeds up at the end;
         // pieces leave and arrive one after another (see xformArt), so there is no single swap moment
         const gz = clamp((focus - sec.top) / span);
-        const sIn = strip ? 0 : i === 0 ? 1 - loadP : 1 - clamp((inP - 0.44) / 0.5);   // the next artwork starts once the old one is thinning out
+        const sIn = strip ? 0 : i === 0 ? 1 - loadP : 1 - clamp((inP - 0.34) / 0.5);   // the next artwork starts once the old one is thinning out
         const sOut = i === n - 1 ? 0 : Math.min(1, 0.3 * Math.pow(gz, 2.2) + 0.7 * Math.pow(clamp(outP / 0.56), 1.5));
         let al = strip ? Math.max(strip.vis, smooth(0, 0.35, inP)) : 1;
         if (sIn >= 1 || sOut >= 1) al = 0;
@@ -1022,6 +1022,38 @@
     if (kind === 'dome') {
       const ribs = []; for (let k = 1; k < 4; k++) ribs.push(arc(50, 72, 40 * k / 4, 40, Math.PI, TAU, 30));
       P.push({ d: 0, layers: [L(arc(50, 72, 40, 40, Math.PI, TAU, 60).concat([[10, 72]]), 222, { ang: 180, a: [0.05, 0.6] }, { lines: [lines(ribs, 0.8, 'rgba(30,28,26,0.35)')] }), L(circle(52, 62, 12), 240, { rad: [0.7, 0.3], r: 1, a: [0, 0.85] }), L(ellipse(50, 74, 46, 6), 70, { ang: 90, a: [0.2, 0.8] })] });
+    }
+    if (kind === 'hobbies') {
+      // one landscape: overlapping ridges; the sun is a camera lens; a boulder with a climbing route; a ball of yarn whose thread
+      // runs through the foreground and ends in a wire spiral; a clay vase and two firs
+      const wl = 'rgba(255,255,255,0.55)', dk = 'rgba(30,28,26,0.4)';
+      const ridge = (pts, tone, a0, a1, ang = 70) => L(pts.concat([[1000, 300], [0, 300]]), tone, { ang, a: [a0, a1] });
+      // lens-sun
+      const bl = []; for (let q = 0; q < 7; q++) { const t0 = q / 7 * TAU; bl.push([[690 + 58 * Math.cos(t0), 104 + 58 * Math.sin(t0)], [690 + 22 * Math.cos(t0 + 1.2), 104 + 22 * Math.sin(t0 + 1.2)]]); }
+      P.push({ d: 0, layers: [L(circle(690, 104, 86), 150, { ang: 45, a: [0.1, 0.6] }), L(circle(690, 104, 73), 236, { ang: 225, a: [0.03, 0.55] }), L(circle(690, 104, 58), 170, { rad: [0.4, 0.4], r: 0.9, a: [0.05, 0.7] }, { lines: [lines(bl, 1, wl)] }), L(circle(690, 104, 21), 70, null), L(ellipse(664, 76, 14, 7, -0.7), 255, null, { op: 0.55 })] });
+      // far ridge
+      P.push({ d: 0, layers: [ridge([[0, 190], [120, 120], [200, 160], [330, 70], [430, 150], [520, 118], [640, 196], [760, 150], [880, 96], [1000, 170]], 236, 0.02, 0.5)] });
+      // main peak with snow and a climbing route
+      const holds = [[236, 250], [252, 228], [246, 204], [264, 184], [258, 160], [276, 140], [272, 116], [288, 98]].map(([x, y]) => circle(x, y, 3.4, 10));
+      P.push({ d: 0, layers: [ridge([[60, 300], [180, 150], [230, 190], [300, 60], [360, 150], [400, 130], [520, 300]], 214, 0.05, 0.78, 60), L([[300, 60], [278, 104], [294, 96], [304, 116], [318, 98], [330, 106]], 250, null, { op: 0.9 }), L(holds, 50, null), L(ribbon(bez([236, 250, 262, 200, 250, 150, 288, 98]), 0.9, 0.9, 0), 60, null, { op: 0.6 })] });
+      // right ridge in front of the lens
+      P.push({ d: 0, layers: [ridge([[470, 300], [560, 214], [640, 236], [760, 176], [840, 220], [930, 160], [1000, 200]], 190, 0.08, 0.8, 110, )] });
+      // firs
+      const fir = (x, y, h) => [L([[x, y - h], [x - h * 0.2, y - h * 0.55], [x - h * 0.1, y - h * 0.55], [x - h * 0.28, y - h * 0.18], [x + h * 0.28, y - h * 0.18], [x + h * 0.1, y - h * 0.55], [x + h * 0.2, y - h * 0.55]], 90, { ang: 0, a: [0.2, 0.6] }), L([[x - 2.5, y - h * 0.18], [x + 2.5, y - h * 0.18], [x + 2.5, y], [x - 2.5, y]], 60, null)];
+      P.push({ d: 0, layers: [...fir(884, 232, 70), ...fir(926, 246, 50), ...fir(470, 262, 44)] });
+      // boulder with holds
+      P.push({ d: 0, layers: [L([[40, 300], [52, 232], [96, 204], [150, 214], [184, 252], [196, 300]], 168, { ang: 40, a: [0.1, 0.8] }, { lines: [lines([[[96, 204], [110, 250], [100, 300]], [[150, 214], [140, 262]]], 0.9, wl)] }), L([circle(76, 262, 4, 10), circle(98, 236, 3.6, 10), circle(128, 228, 3.6, 10), circle(154, 252, 3.4, 10)], 40, null)] });
+      // clay vase
+      P.push({ d: 0, layers: [L(bez([596, 300, 560, 268, 566, 226, 592, 214, 586, 200, 592, 192, 628, 192, 634, 200, 628, 214, 654, 226, 660, 268, 624, 300], 60), 206, { ang: 0, a: [0.05, 0.8] }, { lines: [lines([[[572, 246], [648, 246]], [[568, 258], [652, 258]]], 0.9, wl)] }), L(ellipse(610, 193, 18, 4), 70, null)] });
+      // yarn ball + needles, its thread wandering off and curling into a wire spiral
+      const th = []; for (let q = 0; q < 8; q++) th.push(arc(770, 250, 46, 12 + q * 4.6, 0.25 + q * 0.45, 0.25 + q * 0.45 + Math.PI, 26));
+      for (let q = 0; q < 6; q++) th.push(arc(770, 250, 12 + q * 6.4, 46, -0.9, 2.2, 26));
+      const sp = []; for (let q = 0; q <= 70; q++) { const t0 = q / 70 * TAU * 2.6, rr = 26 - 20 * q / 70; sp.push([392 + rr * Math.cos(t0 + 0.4), 268 + rr * Math.sin(t0 + 0.4)]); }
+      P.push({ d: 0, layers: [L(ribbon([[812, 170], [742, 296]], 3.4, 1.4, 0), 70, null), L(ribbon([[836, 190], [716, 284]], 3.4, 1.4, 0), 100, null), L([circle(812, 170, 5, 12), circle(836, 190, 5, 12)], 40, null),
+        L(circle(770, 250, 46), 226, { ang: 40, a: [0.05, 0.85] }, { lines: [lines(th, 0.9, 'rgba(255,255,255,0.6)')] }),
+        L(ribbon(bez([730, 276, 690, 300, 660, 270, 560, 290, 500, 300, 450, 262, 418, 268]), 1.6, 1.6, 0), 60, null), L(ribbon(sp, 1.6, 1.2, 0), 60, null)] });
+      P.push({ d: 0, layers: [L(ribbon([[0, 298], [1000, 298]], 1.6, 1.6, 0), 80, null)] });
+      return { P, fw: 1000, fh: 300 };
     }
     if (kind === 'peak') {   // mountains, a low sun, and a line of climbing holds
       P.push({ d: 0, layers: [L(circle(70, 30, 15), 240, { rad: [0.35, 0.3], r: 1, a: [0, 0.75] })] });
