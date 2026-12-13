@@ -790,11 +790,13 @@
       if (!p.sprite) bake(p, 1);
       if (p.b[3] + 400 < sy || p.b[1] - 400 > sy + H) continue;
       let ox = 0, oy = 0, a = p.alpha ?? 1;
-      if (p.drift) { const t = Math.min(1, scrollY / (0.75 * H)), e = t * t; ox = p.drift[0] * e * 3; oy = p.drift[1] * e * 3; a *= 1 - 0.85 * e; }
+      let zs = 1;
+      // the opening artwork clears out early: its pieces fly apart, shrink and fade to nothing before the next artwork has formed
+      if (p.drift) { const t = Math.min(1, scrollY / (0.42 * H)), e = t * t * (3 - 2 * t); ox = p.drift[0] * e * 4.5; oy = p.drift[1] * e * 4.5 - e * H * 0.12; a *= 1 - e; zs = 1 - 0.3 * e; }
       if (a < 0.01) continue;
       g.globalAlpha = a;
       g.setTransform(D, 0, 0, D, 0, 0);
-      g.drawImage(p.sprite, p.b[0] - scrollX + ox, p.b[1] - sy + oy, p.b[2] - p.b[0], p.b[3] - p.b[1]);
+      { const pw = p.b[2] - p.b[0], ph = p.b[3] - p.b[1]; g.drawImage(p.sprite, p.b[0] - scrollX + ox + pw * (1 - zs) / 2, p.b[1] - sy + oy + ph * (1 - zs) / 2, pw * zs, ph * zs); }
       g.globalAlpha = 1;
     }
     requestAnimationFrame(frame);

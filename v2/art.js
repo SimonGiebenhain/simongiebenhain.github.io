@@ -741,8 +741,8 @@
         // gradual: the artwork loosens slowly while its zone scrolls by, then the change speeds up at the end;
         // pieces leave and arrive one after another (see xformArt), so there is no single swap moment
         const gz = clamp((focus - sec.top) / span);
-        const sIn = strip ? 0 : i === 0 ? 1 - loadP : 1 - clamp((inP - 0.35) / 0.65);   // the next artwork starts once the old one is thinning out
-        const sOut = i === n - 1 ? 0 : Math.min(1, 0.3 * Math.pow(gz, 2.2) + 0.7 * Math.pow(clamp(outP / 0.78), 1.6));
+        const sIn = strip ? 0 : i === 0 ? 1 - loadP : 1 - clamp((inP - 0.44) / 0.5);   // the next artwork starts once the old one is thinning out
+        const sOut = i === n - 1 ? 0 : Math.min(1, 0.3 * Math.pow(gz, 2.2) + 0.7 * Math.pow(clamp(outP / 0.56), 1.5));
         let al = strip ? Math.max(strip.vis, smooth(0, 0.35, inP)) : 1;
         if (sIn >= 1 || sOut >= 1) al = 0;
         st.push({ grad: true, sIn, sOut, intro: c.intro, outro: c.outro, travel, mot: CP.mot, gz,
@@ -917,7 +917,7 @@
       const side = layout.alt && s.ci % 2 ? -1 : 1; cx = side < 0 ? layout.cxL : layout.cxR;
       if (p.rib) { x = ((side < 0 ? W - 30 : 30) - cx) / k; y = 0; rot0 = side < 0 ? Math.PI / 2 : -Math.PI / 2; }   // keywords run down the opposite margin
     }
-    let sc0 = s.scatter, co = s.collapse, gdy = 0, ga = 1;
+    let sc0 = s.scatter, co = s.collapse, gdy = 0, ga = 1, gsc = 1;
     if (s.grad) {
       const SG = 0.9, ord = isSpark ? p.ord : p.ord;
       const ii = clamp(s.sIn * (1 + SG) - SG * (1 - ord)), oi = clamp(s.sOut * (1 + SG) - SG * ord);
@@ -926,15 +926,16 @@
         sc0 = s.mot * ((s.intro === 'converge' ? 0.75 * ei : 0) + (s.outro === 'scatter' ? 0.9 * eo : 0.4 * eo));
         co = s.mot * (s.intro === 'bloom' ? 0.85 * ei : 0);
       }
-      gdy = H * 0.42 * (ei - eo) - (s.gz - 0.5) * H * 0.1;
-      ga = (1 - smooth(0.3, 0.9, ii)) * (1 - smooth(0.15, 0.75, oi));
+      gdy = H * 0.42 * ei - H * 0.8 * eo - (s.gz - 0.5) * H * 0.1;
+      ga = (1 - smooth(0.3, 0.9, ii)) * (1 - smooth(0.04, 0.5, oi));
+      gsc = 1 - 0.34 * eo;
     }
     const fly = isSpark ? 120 + 260 * p.d : p.fly;
     x += p.dir[0] * fly * sc0; y += p.dir[1] * fly * sc0;
     const pull = 1 - 0.82 * co;
     x *= pull; y *= pull;
     let rot = rot0 + p.spin * sc0 + p.spin * 2.2 * co;
-    const sc = (1 + 0.12 * sc0 * p.d) * (1 - 0.55 * co) * (layout.wings && p.wsc ? p.wsc : 1);
+    const sc = gsc * (1 + 0.12 * sc0 * p.d) * (1 - 0.55 * co) * (layout.wings && p.wsc ? p.wsc : 1);
     y -= p.d * s.drift * 70;
     if (!reduceMotion) {
       const tt = time * 0.00035 * p.fr + p.ph;
@@ -1021,6 +1022,22 @@
     if (kind === 'dome') {
       const ribs = []; for (let k = 1; k < 4; k++) ribs.push(arc(50, 72, 40 * k / 4, 40, Math.PI, TAU, 30));
       P.push({ d: 0, layers: [L(arc(50, 72, 40, 40, Math.PI, TAU, 60).concat([[10, 72]]), 222, { ang: 180, a: [0.05, 0.6] }, { lines: [lines(ribs, 0.8, 'rgba(30,28,26,0.35)')] }), L(circle(52, 62, 12), 240, { rad: [0.7, 0.3], r: 1, a: [0, 0.85] }), L(ellipse(50, 74, 46, 6), 70, { ang: 90, a: [0.2, 0.8] })] });
+    }
+    if (kind === 'peak') {   // mountains, a low sun, and a line of climbing holds
+      P.push({ d: 0, layers: [L(circle(70, 30, 15), 240, { rad: [0.35, 0.3], r: 1, a: [0, 0.75] })] });
+      P.push({ d: 0, layers: [L([[4, 88], [36, 26], [52, 56], [62, 42], [96, 88]], 222, { ang: 60, a: [0.05, 0.8] }, { lines: [lines([[[36, 26], [44, 52], [38, 60], [48, 88]], [[62, 42], [66, 60], [60, 70]]], 0.8, 'rgba(255,255,255,0.55)')] }), L([[36, 26], [29, 40], [35, 37], [39, 44], [44, 40]], 250, null, { op: 0.85 })] });
+      P.push({ d: 0, layers: [L([circle(22, 78, 2.4, 10), circle(30, 66, 2.2, 10), circle(27, 53, 2, 10), circle(35, 43, 1.8, 10)], 40, null), L(ribbon([[2, 90], [98, 90]], 1.4, 1.4, 0), 60, null)] });
+    }
+    if (kind === 'lens') {   // camera lens: barrel rings, aperture blades, a highlight
+      const bl = []; for (let q = 0; q < 6; q++) { const t0 = q / 6 * TAU; bl.push([[50 + 30 * Math.cos(t0), 50 + 30 * Math.sin(t0)], [50 + 12 * Math.cos(t0 + 1.25), 50 + 12 * Math.sin(t0 + 1.25)]]); }
+      P.push({ d: 0, layers: [L(circle(50, 50, 44), 70, { ang: 45, a: [0.2, 0.75] }), L(circle(50, 50, 37), 228, { ang: 225, a: [0.05, 0.7] }), L(circle(50, 50, 30), 120, { rad: [0.4, 0.4], r: 0.9, a: [0.1, 0.9] }, { lines: [lines(bl, 0.9, 'rgba(255,255,255,0.5)')] }), L(circle(50, 50, 11), 30, null), L(ellipse(39, 38, 7, 4, -0.7), 255, null, { op: 0.6 })] });
+    }
+    if (kind === 'yarn') {   // a ball of yarn with its loose thread, and two needles
+      const th = []; for (let q = 0; q < 7; q++) th.push(arc(46, 56, 31, 8 + q * 3.6, 0.25 + q * 0.5, 0.25 + q * 0.5 + Math.PI, 24));
+      for (let q = 0; q < 5; q++) th.push(arc(46, 56, 8 + q * 5.2, 31, -0.9, 2.2, 24));
+      P.push({ d: 0, layers: [L(ribbon([[70, 8], [24, 92]], 2.6, 1.2, 0), 60, null), L(ribbon([[86, 22], [8, 80]], 2.6, 1.2, 0), 90, null), L([circle(70, 8, 3.6, 12), circle(86, 22, 3.6, 12)], 40, null)] });
+      P.push({ d: 0, layers: [L(circle(46, 56, 31), 226, { ang: 40, a: [0.05, 0.85] }, { lines: [lines(th, 0.8, 'rgba(255,255,255,0.6)')] })] });
+      P.push({ d: 0, layers: [L(ribbon(bez([70, 76, 84, 92, 92, 70, 98, 86]), 1.5, 1.2, 0), 70, null)] });
     }
     if (kind === 'cube') P.push({ d: 0, layers: [...cube(50, 34, 30), ...crystal(80, 20, 9, 22)] });
     if (kind === 'moon') P.push({ d: 0, layers: [L(circle(48, 52, 38), 205, { ang: 45, a: [0.05, 0.75] }, { cut: [circle(64, 40, 33)] }), L(circle(72, 64, 6), 236, { rad: [0.3, 0.3], r: 1, a: [0, 0.8] })] });
