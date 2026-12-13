@@ -75,10 +75,10 @@ def pub_html(p):
         w, h, fit = 2, 1, " contain"
     if img.endswith(".mp4"):
         poster = f"../images/pubpic/posters/{img[:-4]}.webp"
-        media = (f'<div class="media{fit}" data-video style="aspect-ratio:{w}/{h}"><img src="{poster}" alt="" loading="lazy">'
+        media = (f'<div class="media{fit}" data-video style="aspect-ratio:{w}/{h};--pt:{100 * h / w:.2f}%"><img src="{poster}" alt="" loading="lazy">'
                  f'<video muted loop playsinline preload="none" data-src="{src}"></video><span class="hint">▶</span></div>')
     else:
-        media = f'<div class="media{fit}" style="aspect-ratio:{w}/{h}"><img src="{src}" alt="" loading="lazy"></div>'
+        media = f'<div class="media{fit}" style="aspect-ratio:{w}/{h};--pt:{100 * h / w:.2f}%"><img src="{src}" alt="" loading="lazy"></div>'
     themes = next((v for k, v in THEMES.items() if title.startswith(k)), "")
     v = f'<div class="venue">{venue}</div>' if venue else '<div class="venue tbd">[venue]</div>'
     meta = next((m for m in PUB_LINKS if title.lower().startswith(m["key"].lower()) or (m["key"] == "NPHM" and title.startswith("Learning Neural Parametric"))), {})

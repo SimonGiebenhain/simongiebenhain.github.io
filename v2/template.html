@@ -137,9 +137,11 @@
       const v = m.querySelector('video');
       const play = () => { if (!v.src) v.src = v.dataset.src; v.muted = true; v.play().then(() => m.classList.add('playing')).catch(() => {}); };
       const stop = () => { v.pause(); m.classList.remove('playing'); };
-      card.addEventListener('mouseenter', play);
-      card.addEventListener('mouseleave', stop);
-      m.addEventListener('click', () => { if (matchMedia('(hover: none)').matches) (v.paused ? play : stop)(); });
+      // mouse: play while hovering. Touch: a tap toggles (touch browsers also fire mouseenter on a tap, which would start and at once stop the video)
+      const touch = () => matchMedia('(hover: none)').matches;
+      card.addEventListener('mouseenter', () => { if (!touch()) play(); });
+      card.addEventListener('mouseleave', () => { if (!touch()) stop(); });
+      m.addEventListener('click', () => { if (touch()) (m.classList.contains('on') ? (m.classList.remove('on'), stop()) : (m.classList.add('on'), play())); });
     });
     // live star counts: one search request, cached for a day (falls back to the numbers in the page)
     (async () => {

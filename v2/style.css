@@ -284,3 +284,9 @@ html.d7:not(.art-narrow) canvas.orn.banner, html.d8:not(.art-narrow) canvas.orn.
 
 .list li small { display: block; margin-top: 3px; font-size: 13px; color: var(--muted); line-height: 1.5; }
 .list li b { font-weight: 600; }
+
+/* --- robustness: very narrow phones, older Safari --- */
+.hero > div { min-width: 0; }
+@media (max-width: 400px) { h1 { font-size: clamp(34px, 11.5vw, 46px); } .hero { grid-template-columns: 84px 1fr; gap: 14px; } .hero img { width: 84px; height: 98px; } }
+@supports not (aspect-ratio: 1) { .pub .media { height: 0; padding-top: var(--pt, 50%); } }   /* Safari < 15 has no aspect-ratio */
+video { -webkit-tap-highlight-color: transparent; }
