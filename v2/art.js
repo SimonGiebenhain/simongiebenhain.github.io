@@ -752,7 +752,7 @@
       st.push({ scatter, collapse: Math.min(collapse, 1), alpha: alpha * CP.alpha, drift: drift * CP.mot, dy, strip, active: inP > 0.5 && outP < 0.5 });
     }
     // while a section's strip waits beside its banner, the previous artwork steps back
-    st.forEach((s, i) => { if (s.strip && i > 0) st[i - 1].alpha *= 1 - 0.95 * (s.grad ? (layout.wide ? smooth(H + 40, H * 0.5, s.strip.br.top) : smooth(H * 1.1, H * 0.25, s.strip.br.top)) : s.strip.vis) * (layout.wide ? 1 - s.strip.fan : 1); });
+    st.forEach((s, i) => { if (s.strip && i > 0) st[i - 1].alpha *= s.grad ? 1 - (layout.wide ? smooth(H + 40, H * 0.45, s.strip.br.top) : smooth(H * 1.1, H * 0.25, s.strip.br.top)) : 1 - 0.95 * s.strip.vis * (layout.wide ? 1 - s.strip.fan : 1); });
     return st;
   }
 
@@ -764,6 +764,7 @@
   function drawPiece(g, p, s, time, isSpark) {
     const X = xform(p, s, time, isSpark);
     if (!X || !p.sprite) return;
+    if (window.__dbg) window.__dbg.push([p.uid || (p.uid = ++drawPiece.n || (drawPiece.n = 1)), X.a, X.x, X.y, isSpark ? 1 : 0]);
     const [bx0, by0, bx1, by1] = p.b;
     g.globalAlpha = X.a;
     g.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -905,8 +906,8 @@
     const e = ease(clamp((fan - 0.35 * (1 - p.slot.j)) / 0.65));
     const sy = p.slot.rel ? br.top + p.slot.ry : br.top - p.slot.h * 0.5 - 4 + p.slot.yoff;
     const S = { x: p.slot.rel ? br.left + p.slot.rx : p.slot.x, y: sy, rot: p.slot.rot, sc: p.slot.sc, a: s.alpha };
-    if (!X) return e < 0.02 ? S : null;
-    return { x: S.x + (X.x - S.x) * e, y: S.y + (X.y - S.y) * e, rot: S.rot + (X.rot - S.rot) * e, sc: S.sc + (X.sc - S.sc) * e, a: s.alpha };
+    if (!X) return e < 0.999 && s.alpha * (1 - e) > 0.004 ? { ...S, a: s.alpha * (1 - e) } : null;
+    return { x: S.x + (X.x - S.x) * e, y: S.y + (X.y - S.y) * e, rot: S.rot + (X.rot - S.rot) * e, sc: S.sc + (X.sc - S.sc) * e, a: s.alpha * (1 - e) + X.a * e };
   }
   function xformArt(p, s, time, isSpark) {
     let { cx, cy, k } = layout, rot0 = 0;
