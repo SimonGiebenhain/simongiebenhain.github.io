@@ -485,9 +485,13 @@ organization={IEEE}
       S.prime = prime;
       if ('IntersectionObserver' in window) new IntersectionObserver((es, ob) => { if (es.some(e => e.isIntersecting)) { prime(); ob.disconnect(); } }, { rootMargin: '900px 0px' }).observe(card); else prime();
       v.addEventListener('canplay', () => { if (S.want && v.paused) start(); });
+      // reveal the video only when frames are really advancing; show the still again when it stops
+      const live = () => { if (S.want && !v.paused && v.currentTime > 0.03) m.classList.add('live'); };
+      v.addEventListener('timeupdate', live); v.addEventListener('playing', live);
+      v.addEventListener('pause', () => m.classList.remove('live'));
       if (DBG) ['waiting', 'stalled', 'error', 'pause', 'playing', 'canplay', 'suspend'].forEach(ev => v.addEventListener(ev, () => note(ev)));
       const play = () => { S.want = true; m.classList.add('playing'); prime(); start(); };
-      const stop = () => { S.want = false; v.pause(); m.classList.remove('playing', 'on'); };
+      const stop = () => { S.want = false; v.pause(); m.classList.remove('playing', 'on', 'live'); };
       const touch = () => matchMedia('(hover: none)').matches;
       card.addEventListener('mouseenter', () => { if (!touch()) play(); });
       card.addEventListener('mouseleave', () => { if (!touch()) stop(); });
@@ -495,7 +499,7 @@ organization={IEEE}
       m.addEventListener('click', () => { if (touch() && m.classList.contains('on')) return stop(); m.classList.add('on'); play(); });
     });
     // first gesture anywhere: start + pause every loaded video once, which lets the browser play them on hover from then on
-    const unlock = () => VIDS.forEach(S => { if (S.unlocked || !S.v.src || S.want) return; const pr = S.v.play(); if (pr && pr.then) pr.then(() => { S.unlocked = true; if (!S.want) S.v.pause(); }, () => {}); });
+    const unlock = () => VIDS.forEach(S => { if (S.unlocked || !S.v.src || S.want) return; const pr = S.v.play(); if (pr && pr.then) pr.then(() => { S.unlocked = true; if (!S.want) { S.v.pause(); try { S.v.currentTime = 0; } catch (e) {} } }, () => {}); });
     ['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, unlock, { passive: true }));
     // live star counts: one search request, cached for a day (falls back to the numbers in the page)
     (async () => {

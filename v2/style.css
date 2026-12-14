@@ -312,3 +312,10 @@ canvas.orn.hobart { width: 100%; margin: 4px 0 2px; }
 .pub .media[data-video] { cursor: pointer; }
 .pub .media.blocked .hint { opacity: 1; width: 54px; height: 54px; font-size: 18px; right: calc(50% - 27px); bottom: calc(50% - 27px); background: rgba(30,29,27,0.7); }
 .pub .media .dbg { position: absolute; left: 6px; top: 6px; right: 6px; font: 11px/1.3 ui-monospace, Menlo, monospace; color: #fff; background: rgba(0,0,0,0.65); padding: 4px 6px; border-radius: 6px; pointer-events: none; }
+
+/* --- videos, take 3: the video is never hidden (browsers may refuse to start a video they consider invisible);
+       the still frame lies on top of it and fades away once playback has really started --- */
+.pub .media video { opacity: 1; z-index: 0; transition: none; }
+.pub .media img { z-index: 1; transition: opacity .25s; }
+.pub .media.live img { opacity: 0; }
+.pub .media .hint, .pub .media .dbg { z-index: 2; }
