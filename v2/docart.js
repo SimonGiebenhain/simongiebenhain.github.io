@@ -354,7 +354,7 @@
     frame(A.r - 236, A.b - 150, A.r + 44, A.b + 36, 20, 1);   // small: it only balances the first one across the diagonal
     // 0) soft dark haze behind the whole mass
     const hz = U(480, 330);
-    pieces.push({ d: 0, drift: [0, 0], layers: [L(circle(hz[0], hz[1], 350 * s), null, { rad: [0.5, 0.5], r: 0.5, a: [ABOUT >= 5 ? 0.22 : 0.34, 0] })] });
+    pieces.push({ d: 0, drift: [0, 0], layers: [L(circle(hz[0], hz[1], 350 * s), null, { rad: [0.5, 0.5], r: 0.5, a: [ABOUT >= 5 ? 0.09 : 0.34, 0] })] });
     if (ABOUT >= 5) {   // faceless alternatives, same idiom: 5 manifold landscape, 6 sliced bust, 7 balanced totem
       const sh = (poly, d = 8) => L(poly.map(([x, y]) => [x + d * 0.7 * s, y + d * s]), 40, null, { op: 0.12 });
       const film = (ctrl, drift, np = 84, sw = 0.05) => {
