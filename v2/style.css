@@ -307,3 +307,8 @@ canvas.orn.hob { width: 96px; height: 96px; margin: 0 auto; }
 .codebox .data { margin-top: 2px; }
 canvas.orn.hobart { width: 100%; margin: 4px 0 2px; }
 .hobline { margin: 6px 2px 2px; font-size: 14.5px; color: var(--muted); }
+
+/* --- videos: play-refused state, debug read-out --- */
+.pub .media[data-video] { cursor: pointer; }
+.pub .media.blocked .hint { opacity: 1; width: 54px; height: 54px; font-size: 18px; right: calc(50% - 27px); bottom: calc(50% - 27px); background: rgba(30,29,27,0.7); }
+.pub .media .dbg { position: absolute; left: 6px; top: 6px; right: 6px; font: 11px/1.3 ui-monospace, Menlo, monospace; color: #fff; background: rgba(0,0,0,0.65); padding: 4px 6px; border-radius: 6px; pointer-events: none; }

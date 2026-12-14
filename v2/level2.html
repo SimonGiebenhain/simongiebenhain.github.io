@@ -20,7 +20,7 @@
   <header class="topbar">
     <a class="brand" href="#about">Simon Gieben<em>ha</em>in</a>
     <nav class="tabs">
-      <a href="#about">About</a>
+      <a href="#about">About Me</a>
       <a href="#research">Research</a>
       <a href="#code">Code &amp; Data</a>
       <a href="#misc">Miscellanea</a>
@@ -440,7 +440,7 @@ organization={IEEE}
     </section>
   </main>
 
-  <footer>© 2026 Simon Giebenhain · Illustrations are drawn procedurally in the browser.</footer>
+  <footer>© 2026 Simon Giebenhain</footer>
 
   <script>window.ART_CONFIG = { cx: 0.84, wScale: 0.36, hScale: 0.85, streams: true };</script>
   <script src="art.js"></script>
@@ -455,27 +455,49 @@ organization={IEEE}
       tabs.forEach((a, k) => a.classList.toggle('on', k === i));
     }
     addEventListener('scroll', markTab, { passive: true }); markTab();
-    // teaser videos: still frame until the card is hovered (tap toggles on touch screens)
+    // teaser videos: still frame until the card is hovered (tap toggles on touch screens; a click always works)
+    // Safari notes: (1) it streams mp4 through byte-range requests, so the file is used directly when the server supports them and is
+    // loaded into memory otherwise; (2) a hover is not a "user gesture", so if the browser refuses to start a video on hover
+    // (auto-play setting, Low Power Mode) the first click or key press anywhere unlocks all videos, and a click on a video plays it.
+    const DBG = new URLSearchParams(location.search).has('debug'), VIDS = [];
+    let rangeOK = null;   // does the server answer byte-range requests?
+    const probe = src => rangeOK !== null ? Promise.resolve(rangeOK) : (location.protocol === 'file:' || !window.fetch ? Promise.resolve(rangeOK = true)
+      : fetch(src, { headers: { Range: 'bytes=0-1' } }).then(r => (rangeOK = r.status === 206), () => (rangeOK = true)));
     document.querySelectorAll('.pub').forEach(card => {
       const m = card.querySelector('.media[data-video]'); if (!m) return;
-      const v = m.querySelector('video');
-      let want = false;
-      const ready = () => { if (want) { const pr = v.play(); if (pr && pr.catch) pr.catch(() => {}); } };
-      const direct = () => { v.src = v.dataset.src; v.load(); ready(); };
-      const prime = () => {
-        if (v.dataset.primed) return; v.dataset.primed = '1'; v.muted = true; v.preload = 'auto';
-        if (!window.fetch || location.protocol === 'file:') return direct();
-        fetch(v.dataset.src).then(r => (r.ok ? r.blob() : Promise.reject())).then(bl => { v.src = URL.createObjectURL(bl.type ? bl : new Blob([bl], { type: 'video/mp4' })); v.load(); ready(); }).catch(direct);
+      const v = m.querySelector('video'), S = { v, want: false, unlocked: false, last: '' };
+      VIDS.push(S);
+      const note = s => { S.last = s; if (DBG) { let d = m.querySelector('.dbg'); if (!d) { d = document.createElement('div'); d.className = 'dbg'; m.appendChild(d); } d.textContent = s + ' | ready ' + v.readyState + ' net ' + v.networkState + ' t ' + v.currentTime.toFixed(1) + (v.error ? ' err ' + v.error.code : '') + ' | ' + (v.src.startsWith('blob') ? 'blob' : 'direct'); } };
+      const start = () => {
+        if (!S.want || !v.src) return;
+        const pr = v.play();
+        if (pr && pr.then) pr.then(() => { S.unlocked = true; m.classList.remove('blocked'); note('playing'); }, e => { note('play refused: ' + e.name); if (e.name === 'NotAllowedError') m.classList.add('blocked'); });
       };
+      S.start = start;
+      const setSrc = url => { v.src = url; v.load(); note('loaded source'); start(); };
+      const prime = () => {
+        if (v.dataset.primed) return; v.dataset.primed = '1';
+        v.muted = true; v.defaultMuted = true; v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.preload = 'auto';
+        probe(v.dataset.src).then(ok => {
+          if (ok) return setSrc(v.dataset.src);
+          fetch(v.dataset.src).then(r => (r.ok ? r.blob() : Promise.reject())).then(bl => setSrc(URL.createObjectURL(bl.type === 'video/mp4' ? bl : new Blob([bl], { type: 'video/mp4' }))), () => setSrc(v.dataset.src));
+        });
+      };
+      S.prime = prime;
       if ('IntersectionObserver' in window) new IntersectionObserver((es, ob) => { if (es.some(e => e.isIntersecting)) { prime(); ob.disconnect(); } }, { rootMargin: '900px 0px' }).observe(card); else prime();
-      const play = () => { want = true; m.classList.add('playing'); prime(); if (v.src) ready(); };
-      const stop = () => { want = false; v.pause(); m.classList.remove('playing'); };
-      // mouse: play while hovering. Touch: a tap toggles (touch browsers also fire mouseenter on a tap, which would start and at once stop the video)
+      v.addEventListener('canplay', () => { if (S.want && v.paused) start(); });
+      if (DBG) ['waiting', 'stalled', 'error', 'pause', 'playing', 'canplay', 'suspend'].forEach(ev => v.addEventListener(ev, () => note(ev)));
+      const play = () => { S.want = true; m.classList.add('playing'); prime(); start(); };
+      const stop = () => { S.want = false; v.pause(); m.classList.remove('playing', 'on'); };
       const touch = () => matchMedia('(hover: none)').matches;
       card.addEventListener('mouseenter', () => { if (!touch()) play(); });
       card.addEventListener('mouseleave', () => { if (!touch()) stop(); });
-      m.addEventListener('click', () => { if (touch()) (m.classList.contains('on') ? (m.classList.remove('on'), stop()) : (m.classList.add('on'), play())); });
+      // a click is a user gesture: it always starts the video (and toggles it on touch screens)
+      m.addEventListener('click', () => { if (touch() && m.classList.contains('on')) return stop(); m.classList.add('on'); play(); });
     });
+    // first gesture anywhere: start + pause every loaded video once, which lets the browser play them on hover from then on
+    const unlock = () => VIDS.forEach(S => { if (S.unlocked || !S.v.src || S.want) return; const pr = S.v.play(); if (pr && pr.then) pr.then(() => { S.unlocked = true; if (!S.want) S.v.pause(); }, () => {}); });
+    ['pointerdown', 'keydown', 'touchend'].forEach(ev => addEventListener(ev, unlock, { passive: true }));
     // live star counts: one search request, cached for a day (falls back to the numbers in the page)
     (async () => {
       const els = [...document.querySelectorAll('[data-repo]')];
