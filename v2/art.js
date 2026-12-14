@@ -762,6 +762,7 @@
   addEventListener('pointermove', e => { tmx = (e.clientX / W) * 2 - 1; tmy = (e.clientY / H) * 2 - 1; }, { passive: true });
 
   function drawPiece(g, p, s, time, isSpark) {
+    if (p.rib && !layout.wide) return;   // no keyword ribbons on phones: they get cut off in the narrow margin
     const X = xform(p, s, time, isSpark);
     if (!X || !p.sprite) return;
     if (window.__dbg) window.__dbg.push([p.uid || (p.uid = ++drawPiece.n || (drawPiece.n = 1)), X.a, X.x, X.y, isSpark ? 1 : 0]);
