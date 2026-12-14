@@ -87,7 +87,7 @@
 
 - title: "DiffusionAvatars: Deferred Diffusion for High-fidelity 3D Head Avatars"
   image: DiffusionAvatars.mp4
-  description: DiffusionAvatar uses diffusion-based, deferred neural rendering to translate geometric cues from an underlying neural parametric head model (NPHM) to photo-realistic renderings. 
+  description: DiffusionAvatars uses diffusion-based, deferred neural rendering to translate geometric cues from an underlying neural parametric head model (NPHM) to photo-realistic renderings. 
                 The underlying NPHM prvides accurate control over facial expressions, while the deferred neural rendering leverages the 2D prior of StableDiffusion, in order to generate compeeling images.
 
   authors: Tobias Kirschstein, Simon Giebenhain, Matthias Nießner
@@ -150,7 +150,7 @@
 - title: "Radar Ghost Target Detection via Multimodal Transformers"
   image: iros21.webp
   description: The safety of autonmous vehicles is heavily dependent on the reliability of its underlying sensor measurements.
-                While radar is often overlooked, its all-day, all-weather and long-range capabilities, as well as, low price render it a promising candidate.
+                While radar is often overlooked, its all-day, all-weather and long-range capabilities, as well as low price render it a promising candidate.
                 In this paper we introduce an attention based sensor-fusion method, to filter out false-positive detections (so called ghost targets) in radar.
   authors: LeiChen Wang, Simon Giebenhain, Carsten Anklam, Bastian Goldlücke
   link:

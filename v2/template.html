@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Simon Giebenhain</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23f4f1ea'/%3E%3Cg fill='none' stroke='%231e1d1b'%3E%3Ccircle cx='32' cy='32' r='24' stroke-width='3'/%3E%3Ccircle cx='32' cy='32' r='16' stroke-width='2.4'/%3E%3Ccircle cx='31' cy='33' r='8.5' stroke-width='2'/%3E%3C/g%3E%3Ccircle cx='30' cy='34' r='3' fill='%23a8452f'/%3E%3C/svg%3E">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Simon Giebenhain">
+  <meta property="og:description" content="PhD student at TU Munich working on virtual avatars, 3D head models and generative models.">
+  <meta property="og:image" content="https://simongiebenhain.github.io/images/profile_web.jpg">
+  <meta name="twitter:card" content="summary">
   <meta name="description" content="Simon Giebenhain — PhD student at TUM (Niessnerlab): virtual avatars, generative models, dynamic 3D scene representations.">
   <link rel="icon" href="../images/favicon.ico">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -18,7 +24,7 @@
   <div class="artwrap" id="docart-wrap"><canvas id="docart" aria-hidden="true"></canvas></div>
 
   <header class="topbar">
-    <a class="brand" href="#about">Simon Gieben<em>ha</em>in</a>
+    <a class="brand" href="#about">Simon Giebenh<em>ai</em>n</a>
     <nav class="tabs">
       <a href="#about">About Me</a>
       <a href="#research">Research</a>
@@ -33,7 +39,7 @@
       <div class="hero">
         <img src="../images/profile_web.jpg" alt="Simon Giebenhain">
         <div>
-          <h1>Simon Gieben<em>ha</em>in</h1>
+          <h1>Simon Giebenh<em>ai</em>n</h1>
           <p class="role">PhD student · Technical University of Munich · <a href="https://niessnerlab.org">Niessnerlab</a></p>
         </div>
       </div>
@@ -42,7 +48,7 @@
           virtual avatars, generative models and dynamic scene representations. I am on the search for the right amount of
           domain-specific inductive biases in heavily data-driven, transformer-based solutions.</p>
         <p>Previously, I received my master's degree at the University of Konstanz under the supervision of Prof. Bastian Goldlücke.</p>
-        <p class="note">I will enter the job market soon and am starting to look for research scientist positions or interesting start-ups.</p>
+        <p class="note">I expect to graduate in <b>April 2027</b> and am looking for research scientist positions or interesting start-ups.</p>
       </div>
       <div class="links">
         <a href="mailto:simon.giebenhain@tum.de">Email</a>
@@ -57,6 +63,13 @@
 
     <section class="sec" id="research">
       <div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Research" data-sub="14 papers · 2021 – 2026" data-set="research"></canvas><h2 class="sr">Research</h2></div>
+      <div class="card pad brief">
+        <h3>My PhD in brief</h3><canvas class="orn rule" data-orn="rule"></canvas>
+        <p>I build learned 3D models of human heads and turn them into photorealistic, controllable avatars. <b>NPHM</b> (CVPR 2023) introduced a neural parametric head model learned from high-quality 3D scans. <b>MonoNPHM</b> (CVPR 2024, Highlight) extended it to appearance and dynamics, so that it can be tracked from a single video, and <b>NPGA</b> (SIGGRAPH Asia 2024) used its expression space to drive Gaussian-splatting avatars. <b>Pixel3DMM</b> (ICLR 2026) and <b>Pix2NPHM</b> (ECCV 2026) bring face reconstruction to single images with learned pixel-aligned priors, and <b>Video Diffusion Avatars</b> turns a video diffusion model into a controllable avatar from one image.</p>
+        <div class="stats">
+          <span><b>{{N_PUBS}}</b> papers</span><span><b>{{N_LEAD}}</b> as lead author</span><span><b class="star-sum">{{TOTAL_STARS}}</b> GitHub stars</span><span><b>3</b> released datasets</span>
+        </div>
+      </div>
       <div class="pub-filter" role="group" aria-label="Filter publications">
         <button class="btn on" type="button" data-f="all">All <span id="n-all"></span></button>
         <button class="btn" type="button" data-f="lead">As lead author <span id="n-lead"></span></button>
@@ -104,12 +117,12 @@
       <div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Miscellanea" data-sub="teaching · talks · service · hobbies" data-set="misc"></canvas><h2 class="sr">Miscellanea</h2></div>
 
       <div class="card pad block"><h3>Teaching</h3><canvas class="orn rule" data-orn="rule"></canvas><ul class="list">
-        <li><span class="when">2023 – 2027</span><span><b>3D Scanning &amp; Spatial Learning Practical</b> · Instructor, TU Munich<br><small>I offer and supervise projects for teams of 2–4 students. Topics include 3D face and head reconstruction and tracking, monocular, codec and relightable head avatars, generative 3D heads, speech- and text-driven face animation, hair reconstruction, neural surface reconstruction and relightable 3D Gaussian splatting.</small></span></li>
+        <li><span class="when">2023 – present</span><span><b>3D Scanning &amp; Spatial Learning Practical</b> · Instructor, TU Munich<br><small>I offer and supervise projects for teams of 2–4 students. Topics include 3D face and head reconstruction and tracking, monocular, codec and relightable head avatars, generative 3D heads, speech- and text-driven face animation, hair reconstruction, neural surface reconstruction and relightable 3D Gaussian splatting.</small></span></li>
         <li><span class="when">2018 – 2019</span><span><b>Mathematics for Data Science</b> · Teaching Assistant, University of Konstanz<br><small>With Prof. Sven Kosub.</small></span></li>
       </ul></div>
       <div class="card pad block"><h3>Talks</h3><canvas class="orn rule" data-orn="rule"></canvas><ul class="list">
-        <li><span class="when">2026</span><span><b>TUM Vision Group</b><br><small>Learned expression spaces, video diffusion models, and the path from virtual avatars and virtual humans to robotics.</small></span></li>
-        <li><span class="when">2025</span><span><b>TUM Vision Group</b><br><small>Neural parametric head models: the NPHM family.</small></span></li>
+        <li><span class="when">2026</span><span><b>TUM Vision Group</b> · public talk series of the TUM computer vision and machine learning chairs<br><small>Learned expression spaces, video diffusion models, and the path from virtual avatars and virtual humans to robotics.</small></span></li>
+        <li><span class="when">2025</span><span><b>TUM Vision Group</b> · public talk series of the TUM computer vision and machine learning chairs<br><small>Neural parametric head models: the NPHM family.</small></span></li>
         <li><span class="when">2024</span><span><b>SIGGRAPH Asia · Birds of a Feather</b><br><small>State-of-the-art 3D Gaussian splatting avatars for human heads.</small></span></li>
         <li><span class="when">2023</span><span><b>HiGraphics</b><br><small>NPHM and the next generation of 3D morphable models.</small></span></li>
       </ul></div>
@@ -180,7 +193,7 @@
         } catch (e) {}
       }
       if (cache) els.forEach(e => { const n = cache.s[e.dataset.repo.toLowerCase()]; if (n != null) e.textContent = '★ ' + n.toLocaleString('en'); });
-      const tot = els.reduce((a, e) => a + (parseInt(e.textContent.replace(/[^0-9]/g, ''), 10) || 0), 0), te = document.getElementById('star-total');
+      const tot = els.reduce((a, e) => a + (parseInt(e.textContent.replace(/[^0-9]/g, ''), 10) || 0), 0), te = document.getElementById('star-total'); document.querySelectorAll('.star-sum').forEach(e => { if (tot) e.textContent = tot.toLocaleString('en-US'); });
       if (te && tot) te.textContent = tot.toLocaleString('en');
     })();
   </script>

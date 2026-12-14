@@ -319,3 +319,12 @@ canvas.orn.hobart { width: 100%; margin: 4px 0 2px; }
 .pub .media img { z-index: 1; transition: opacity .25s; }
 .pub .media.live img { opacity: 0; }
 .pub .media .hint, .pub .media .dbg { z-index: 2; }
+
+/* --- PhD summary box, pinned papers, darker description text --- */
+.brief { margin: 0 0 16px; }
+.brief h3 { margin-top: 4px; }
+.brief p { margin: 8px 0 12px; font-size: 15px; line-height: 1.6; }
+.brief .stats { display: flex; flex-wrap: wrap; gap: 8px 22px; padding-top: 10px; border-top: 1px solid var(--rule); font-size: 13.5px; color: var(--muted); }
+.brief .stats b { font: 400 24px var(--serif); color: var(--ink); margin-right: 5px; font-variant-numeric: tabular-nums; }
+#research h3.sub { font: 400 21px var(--serif); margin: 22px 4px 10px; }
+.pub .desc { color: #4d4a44; }

@@ -8,9 +8,9 @@ pubs = yaml.safe_load((ROOT / "_data/publist.yml").read_text())
 # venue + extra links per paper (keyed by a title prefix). None venue -> placeholder.
 EXTRA = {
     "Video Diffusion Avatars": ("Preprint 2026", [("arXiv", "https://arxiv.org/abs/2610.23772"), ("Code", "https://github.com/SimonGiebenhain/video-diffusion-avatars/"), ("Video", "https://youtu.be/llai-LGR6DI")]),
-    "Pix2NPHM": (None, [("Code", "https://github.com/SimonGiebenhain/Pix2NPHM")]),
+    "Pix2NPHM": ("ECCV 2026", [("Code", "https://github.com/SimonGiebenhain/Pix2NPHM")]),
     "FlexAvatar": ("CVPR 2026", [("Code", "https://github.com/tobias-kirschstein/flexavatar")]),
-    "Pixel3DMM": (None, [("Code", "https://github.com/SimonGiebenhain/pixel3dmm")]),
+    "Pixel3DMM": ("ICLR 2026", [("Code", "https://github.com/SimonGiebenhain/pixel3dmm")]),
     "BecomingLit": ("NeurIPS 2025", [("Code", "https://github.com/jonathsch/becominglit")]),
     "NPGA": ("SIGGRAPH Asia 2024", []),
     "GGHead": ("SIGGRAPH Asia 2024", [("Code", "https://github.com/tobias-kirschstein/gghead")]),
@@ -125,14 +125,20 @@ for x in json.loads((ROOT / "v2/extra_pubs.json").read_text()):
     EXTRA[x["title"].split(":")[0].split("?")[0]] = (x["venue"], [("Code", x["code"])] if x.get("code") else [])
 
 
+SELECTED = ["Video Diffusion Avatars", "Pixel3DMM", "NPGA", "MonoNPHM", "Learning Neural Parametric"]
+_sel = [next(p for p in pubs if p["title"].startswith(k)) for k in SELECTED]
+pubs = _sel + [p for p in pubs if p not in _sel]
+N_LEAD = sum(1 for p in pubs if re.match(r"\s*Simon Giebenhain", fix(p["authors"])))
+
+
 def zones(pubs):
     """Research is split into art zones (one composition each) grouped by topic."""
     idx = lambda key: next(i for i, p in enumerate(pubs) if p["title"].startswith(key))
-    c1, c2, c3 = idx("BecomingLit"), idx("MonoNPHM"), idx("Neural Puppeteer")   # light stage | coordinates | machines
+    c1, c2, c3 = len(SELECTED), idx("Gghead"), idx("Neural Puppeteer")   # selected | light stage | coordinates | machines
     cuts = [(0, c1), (c1, c2), (c2, c3), (c3, len(pubs))]
     out = []
     for z, (a, e) in enumerate(cuts):
-        head = HEAD + FILTER if z == 0 else ""
+        head = HEAD + BRIEF + FILTER + '<h3 class="sub">Selected work</h3>' if z == 0 else '<h3 class="sub">More publications</h3>' if z == 1 else ""
         out.append(f'<div class="zone" data-comp>{head}' + "".join(pub_html(p) for p in pubs[a:e]) + "</div>")
     return "".join(out)
 
@@ -141,6 +147,9 @@ tpl = (ROOT / "v2/template.html").read_text()
 m = re.search(r'(<div class="sec-head"><canvas class="orn banner" data-orn="banner" data-text="Research"[^>]*>.*?</div>)', tpl, re.S)
 HEAD = m.group(1)
 tpl = tpl.replace(HEAD, "", 1)
+m = re.search(r'\s*<div class="card pad brief".*?</div>\s*</div>', tpl, re.S)
+BRIEF = m.group(0).replace("{{N_PUBS}}", str(len(pubs))).replace("{{N_LEAD}}", str(N_LEAD)).replace("{{TOTAL_STARS}}", f"{total:,}")
+tpl = tpl.replace(m.group(0), "", 1)
 m = re.search(r'\s*<div class="pub-filter".*?</div>', tpl, re.S)
 FILTER = m.group(0)
 tpl = tpl.replace(FILTER, "", 1)
