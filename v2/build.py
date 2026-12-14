@@ -76,7 +76,7 @@ def pub_html(p):
     if img.endswith(".mp4"):
         poster = f"../images/pubpic/posters/{img[:-4]}.webp"
         media = (f'<div class="media{fit}" data-video style="aspect-ratio:{w}/{h};--pt:{100 * h / w:.2f}%"><img src="{poster}" alt="" loading="lazy">'
-                 f'<video muted loop playsinline preload="none" data-src="{src}"></video><span class="hint">▶</span></div>')
+                 f'<video muted loop playsinline webkit-playsinline disableremoteplayback preload="metadata" src="{src}"></video><span class="hint">▶</span></div>')
     else:
         media = f'<div class="media{fit}" style="aspect-ratio:{w}/{h};--pt:{100 * h / w:.2f}%"><img src="{src}" alt="" loading="lazy"></div>'
     themes = next((v for k, v in THEMES.items() if title.startswith(k)), "")
