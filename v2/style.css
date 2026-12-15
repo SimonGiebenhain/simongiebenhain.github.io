@@ -328,3 +328,8 @@ canvas.orn.hobart { width: 100%; margin: 4px 0 2px; }
 .brief .stats b { font: 400 24px var(--serif); color: var(--ink); margin-right: 5px; font-variant-numeric: tabular-nums; }
 #research h3.sub { font: 400 21px var(--serif); margin: 22px 4px 10px; }
 .pub .desc { color: #4d4a44; }
+
+/* --- phones: the About card uses nearly the full width, with tighter padding --- */
+html.art-narrow #about.sec { width: 94vw; margin-left: auto; margin-right: auto; }
+html.art-narrow .about-card { padding: 18px 16px 16px; }
+html.art-narrow .hero { margin-bottom: 18px; align-items: center; }
